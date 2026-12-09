@@ -8,7 +8,7 @@
 | الموقع | GitHub Pages | ببلاش |
 | الخريطة | Leaflet + OpenStreetMap | ببلاش |
 | قاعدة البيانات | Supabase (النسخة المجانية) | ببلاش |
-| جمع الأخبار | GitHub Actions كل 10 دقايق | ببلاش (repo عام) |
+| جمع الأخبار | Cloudflare Workers كل دقيقة (+ GitHub Actions كل 10 دقايق احتياط) | ببلاش |
 
 ## الملفات
 - `index.html`, `styles.css`, `app.js`: التطبيق (خريطة، بلاغ، تصويت، لائحة، تثبيت، إعلان).
@@ -17,7 +17,8 @@
 - `places.js`: أسماء المناطق (عربي + إنكليزي) مع إحداثيات تقريبية.
 - `admin.html`: لوحة الأدمن (أرقام المستخدمين، مشاهدات الإعلان، شيل/زيد نقاط).
 - `supabase/schema.sql`: الجداول والدوال والحماية.
-- `collector/collect.mjs` + `collector/sources.json`: جامع الأخبار (RSS وقنوات تلغرام عامة).
+- `collector/core.mjs`: قلب جامع الأخبار. `collector/collect.mjs`: تشغيله من Node. `collector/sources.json`: المصادر.
+- `worker/`: جامع الأخبار على Cloudflare Workers (كل دقيقة، كل مصدر كل 3 دقايق). بينتشر لحالو من `.github/workflows/deploy-worker.yml`.
 - `.github/workflows/pages.yml`: نشر الموقع. `.github/workflows/collect-news.yml`: جمع الأخبار.
 
 ## قواعد الحالة
@@ -31,7 +32,8 @@
 - ما مننسخ نص الخبر ولا منحط روابط. بس المكان والحالة. المصدر بينحفظ بـ `source_ref` وبيشوفه الأدمن بس.
 - الخبر بيتقسم أسطر، وكل منطقة بتطلع نقطة. "انفتح" من الأخبار بيأثر بس على نقطة إلها نفس اسم المكان.
 - X (تويتر) مش مستعمل لأنو قراءته صارت بمصاري. الواتساب ما بيسمح بقراءة القنوات/الغروبات.
-- المصادر الحالية (`collector/sources.json`): نافذة العرب (عربي)، Naharnet (إنكليزي، Atom)، Libnanews (فرنسي)، The961، وتلغرام LebUpdate و LebanonOSINT.
+- المصادر الحالية (`collector/sources.json`): LBC (عربي وإنكليزي)، الجديد، النهار، المدن، نافذة العرب، Naharnet، Libnanews (فرنسي)، The961، وتلغرام LebUpdate و LebanonOSINT. (L'Orient-Le Jour مانع القراءة الآلية، فما زدناه.)
+- خبر لمكان إلو نقطة أصلاً بيزيد صوت "الأخبار" عليها بدل نقطة جديدة. وقت الصوت = وقت الخبر، فكلمة الناس الأحدث بتغلب.
 - بيفهم عربي وإنكليزي وفرنسي، وبيتعامل مع "و/ب/ل" قبل اسم المكان (مثلاً "وبرج المر").
 
 ## التشغيل (مرة وحدة)
@@ -39,6 +41,7 @@
 2. من Project Settings → API: حط `Project URL` و `anon public key` بـ `config.js`.
 3. بـ GitHub → Settings → Secrets → Actions: زيد `SUPABASE_URL` و `SUPABASE_SERVICE_KEY` (مفتاح service_role، **ما بينحط بالكود أبداً**).
 4. بـ GitHub → Settings → Pages: Source = **GitHub Actions**.
+5. Cloudflare (لجمع الأخبار كل دقيقة): زيد `CLOUDFLARE_API_TOKEN` (قالب Edit Cloudflare Workers) و `CLOUDFLARE_ACCOUNT_ID` بالـ Secrets، وشغّل "نشر جامع الأخبار على Cloudflare".
 
 ## اختبار محلي
 ```

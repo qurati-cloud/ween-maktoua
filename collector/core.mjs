@@ -1,0 +1,180 @@
+// قلب جامع الأخبار: بيشتغل على Cloudflare Workers (كل دقيقة) وعلى Node (GitHub Actions كاحتياط).
+// ما بينسخ نص الخبر ولا بيحط روابط: بس المكان والحالة. المصدر بينحفظ للأدمن بس.
+const MAX_AGE_H = 3;
+
+const CLOSED = ["قطع", "مقطوع", "مقطوعة", "يقطعون", "قطعوا", "إطارات", "اطارات", "الدواليب", "إقفال", "اقفال", "مقفل", "مقفلة", "تحويل السير",
+  "cut off", "blocked", "block", "closed", "closure", "burning tires", "burned tires", "protesters",
+  "coupée", "coupé", "coupées", "bloquée", "bloqué", "bloquées", "fermée", "fermé", "pneus"];
+const OPEN = ["إعادة فتح", "اعادة فتح", "أعيد فتح", "اعيد فتح", "فتح الطريق", "فتحت الطريق", "فُتح", "سالكة", "سالك", "فتح السير", "عادت حركة السير",
+  "reopened", "re-opened", "are open", "is open", "now open", "open in both directions", "passable",
+  "rouverte", "rouvert", "rouvertes", "réouverture", "dégagée"];
+const ROADISH = ["طريق", "أوتوستراد", "اوتوستراد", "السير", "جسر", "مستديرة", "دوار", "تقاطع", "مفرق", "ساحة", "الطرقات", "إطارات", "اطارات", "الدواليب",
+  "road", "highway", "junction", "roundabout", "square", "bridge", "traffic", "tires",
+  "route", "autoroute", "rond-point", "carrefour", "circulation", "pont"];
+
+const norm = s => s.toLowerCase().replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+const has = (t, words) => words.some(w => t.includes(norm(w)));
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const B = `[\\s،,.؛:\\-()«»"'/–—⬥•]`;
+let PLACE_RES = [];
+export function setPlaces(WM_PLACES) {
+  PLACE_RES = WM_PLACES.flatMap(p => [p[0], ...p[4]].map(name => {
+  const n = norm(name);
+  return { p, len: n.length, re: new RegExp(`(^|${B})(و|ب|ل|وب)?(ال|al-|el-)?${escRe(n)}($|${B})`) }; // "وبرج المر"، "بالحمرا"
+})).sort((a, b) => b.len - a.len);
+}
+
+// حالة جملة: open / closed / null
+export function classify(text) {
+  const t = norm(text);
+  if (!has(t, ROADISH)) return null;
+  if (has(t, OPEN)) return "open";
+  if (has(t, CLOSED)) return "closed";
+  return null;
+}
+
+// كل الأماكن المذكورة بالنص (الأطول أولاً، بلا تكرار)
+export function findPlaces(text) {
+  let t = norm(text).replace(/(بالصور|بالفيديو|صور|فيديو)\s*[-:–]/g, " "); const found = [];
+  for (const { p, re } of PLACE_RES) {
+    if (re.test(t) && !found.includes(p)) { found.push(p); t = t.replace(re, " "); }
+  }
+  return found;
+}
+export const findPlace = text => findPlaces(text)[0] || null;
+
+const BIG = ["بيروت", "طرابلس", "صيدا", "صور", "زحلة", "بعلبك", "جونيه", "جبيل", "النبطية", "عاليه"];
+
+// الخبر غالباً فيه لائحة مناطق. منقسمه أسطر، وكل سطر بياخد حالته أو حالة العنوان يلي قبله.
+export function extract(text) {
+  const out = new Map();
+  let current = classify(text);
+  for (const line of text.split(/\n|⬥|•|;|؛/)) {
+    const own = classify(line);
+    const lineKind = own || (/(open|سالك|فتح)/i.test(norm(line)) && !/(closed|cut|قطع|مقطوع)/i.test(norm(line)) ? "open" : null);
+    if (lineKind) current = lineKind;
+    if (!current) continue;
+    if (/^[^\n]{0,30}:\s*$/.test(line.trim())) continue; // عنوان منطقة متل "Tripoli:"
+    let places = findPlaces(line);
+    if (places.length > 1 && places.some(p => !BIG.includes(p[0]))) places = places.filter(p => !BIG.includes(p[0])); // الأدق أحسن من اسم المدينة
+    for (const p of places) out.set(p[0], { place: p, kind: current });
+  }
+  return [...out.values()];
+}
+
+const stripTags = s => s.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<br\s*\/?>|<\/p>|<\/li>/gi, "\n").replace(/<[^>]+>/g, " ")
+  .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'")
+  .replace(/[ \t]+/g, " ").replace(/\n\s*/g, "\n").trim();
+
+async function get(url) {
+  const res = await fetch(url, { headers: { "User-Agent": "WeenMaktoua/1.0 (road-closures map)" }, signal: AbortSignal.timeout(12000) });
+  if (!res.ok) throw new Error(`${res.status} ${url}`);
+  return res.text();
+}
+
+export async function readRss(url) {
+  // الأخبار الجديدة فوق، فأول 200 ألف حرف بيكفوا (أخف عالمعالج)
+  const xml = (await get(url)).slice(0, 200000);
+  const isAtom = !/<item[\s>]/.test(xml) && /<entry[\s>]/.test(xml);
+  const items = xml.split(isAtom ? /<entry[\s>]/ : /<item[\s>]/).slice(1);
+  return items.map(it => {
+    if (isAtom) {
+      const pick = tag => { const m = it.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`)); return m ? stripTags(m[1]) : ""; };
+      const href = (it.match(/<link[^>]*href="([^"]+)"/) || [])[1];
+      return { id: pick("id") || href || pick("title"), text: pick("title") + "\n" + (pick("summary") || pick("content")),
+               date: new Date(pick("published") || pick("updated") || Date.now()), from: url };
+    }
+    const pick = tag => { const m = it.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`)); return m ? stripTags(m[1]) : ""; };
+    const date = new Date(pick("pubDate") || pick("dc:date") || Date.now());
+    return { id: pick("link") || pick("guid") || pick("title"), text: pick("title") + " " + pick("description"), date, from: url };
+  });
+}
+
+export async function readTelegram(channel) {
+  const html = await get(`https://t.me/s/${channel}`);
+  const out = [];
+  const blocks = html.split('class="tgme_widget_message_wrap').slice(1);
+  for (const b of blocks) {
+    const post = (b.match(/data-post="([^"]+)"/) || [])[1];
+    const text = (b.match(/class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/) || [])[1];
+    const time = (b.match(/datetime="([^"]+)"/) || [])[1];
+    if (post && text) out.push({ id: "tg:" + post, text: stripTags(text), date: new Date(time || Date.now()), from: "t.me/" + channel });
+  }
+  return out;
+}
+
+
+async function sha1(s) {
+  const buf = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
+}
+
+function makeSb(url, key) {
+  return async function sb(path, opts = {}) {
+    const res = await fetch(url.replace(/\/$/, "") + "/rest/v1/" + path, {
+      ...opts,
+      headers: { apikey: key, ...(key.startsWith("eyJ") ? { Authorization: "Bearer " + key } : {}), "Content-Type": "application/json", ...(opts.headers || {}) }
+    });
+    const txt = await res.text();
+    if (!res.ok) throw new Error(`Supabase ${res.status}: ${txt}`);
+    return txt ? JSON.parse(txt) : null;
+  };
+}
+
+// تشغيلة وحدة: بتقرا كل المصادر وبتكتب عالخريطة
+// slice: [رقم, عدد] لتقسيم المصادر على تشغيلات متتالية (Cloudflare: كل دقيقة جزء)
+export async function collect({ sources, supabaseUrl, serviceKey, dry = false, log = console.log, maxAgeHours = MAX_AGE_H, slice = null }) {
+  if (slice) {
+    const all = [...(sources.rss || []).map(u => ["rss", u]), ...(sources.telegram || []).map(c => ["tg", c])];
+    const mine = all.filter((_, i) => i % slice[1] === slice[0] % slice[1]);
+    sources = { rss: mine.filter(x => x[0] === "rss").map(x => x[1]), telegram: mine.filter(x => x[0] === "tg").map(x => x[1]) };
+  }
+  if (!dry && (!supabaseUrl || !serviceKey)) { log("ما في SUPABASE_URL/SUPABASE_SERVICE_KEY"); return { skipped: true }; }
+  const sb = dry ? null : makeSb(supabaseUrl, serviceKey);
+  const jobs = [
+    ...(sources.rss || []).map(u => readRss(u).catch(e => { log("RSS: " + e.message); return []; })),
+    ...(sources.telegram || []).map(c => readTelegram(c).catch(e => { log("TG: " + e.message); return []; }))
+  ];
+  const items = (await Promise.all(jobs)).flat();
+  const cutoff = Date.now() - maxAgeHours * 3600e3;
+  let added = 0, confirmed = 0, opened = 0;
+
+  for (const it of items) {
+    const t = it.date.getTime();
+    if (!(t > cutoff) || t > Date.now() + 600e3) continue;
+    for (const { place, kind } of extract(it.text)) {
+      log(kind + " " + place[0] + " ← " + it.from);
+      if (dry) continue;
+      const when = it.date.toISOString();
+      // في نقطة لنفس المكان؟ منزيد صوت "الأخبار" عليها بدل نقطة جديدة
+      const existing = await sb(`live_reports?select=id&place=eq.${encodeURIComponent(place[0])}&order=last_activity.desc&limit=1`);
+      if (kind === "closed") {
+        if (existing && existing.length) {
+          await sb("votes?on_conflict=report_id,device_id", {
+            method: "POST", headers: { Prefer: "resolution=ignore-duplicates" },
+            body: JSON.stringify({ report_id: existing[0].id, device_id: "news-bot-0001", value: "closed", created_at: when })
+          });
+          confirmed++;
+        } else {
+          const ref = (await sha1(it.id + "|" + place[0])) + " " + it.from;
+          const rows = await sb("reports?on_conflict=source_ref", {
+            method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
+            body: JSON.stringify({ lat: place[1], lng: place[2], place: place[0], source: "news", source_ref: ref, created_at: when })
+          });
+          if (rows && rows.length) added++;
+        }
+      } else if (existing && existing.length) {
+        // "انفتح" بس على نقطة إلها نفس اسم المكان. وقت الصوت = وقت الخبر،
+        // فإذا الناس قالوا "مقطوع" بعد الخبر، كلمتهم بتغلب.
+        await sb("votes?on_conflict=report_id,device_id", {
+          method: "POST", headers: { Prefer: "resolution=merge-duplicates" },
+          body: JSON.stringify({ report_id: existing[0].id, device_id: "news-bot-0001", value: "open", created_at: when })
+        });
+        opened++;
+      }
+    }
+  }
+  const summary = { items: items.length, added, confirmed, opened };
+  log(`خلصنا: ${items.length} خبر، ${added} قطع جديد، ${confirmed} تأكيد، ${opened} انفتح.`);
+  return summary;
+}
