@@ -104,7 +104,7 @@ async function readTelegram(channel) {
 async function sb(path, opts = {}) {
   const res = await fetch(URL_.replace(/\/$/, "") + "/rest/v1/" + path, {
     ...opts,
-    headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json", ...(opts.headers || {}) }
+    headers: { apikey: KEY, ...(KEY.startsWith("eyJ") ? { Authorization: "Bearer " + KEY } : {}), "Content-Type": "application/json", ...(opts.headers || {}) }
   });
   const txt = await res.text();
   if (!res.ok) throw new Error(`Supabase ${res.status}: ${txt}`);

@@ -18,7 +18,8 @@
       ...opts,
       headers: {
         apikey: C.SUPABASE_ANON_KEY,
-        Authorization: "Bearer " + C.SUPABASE_ANON_KEY,
+        // المفاتيح القديمة (JWT) بدها Authorization، الجديدة (sb_publishable_) لا
+        ...(C.SUPABASE_ANON_KEY.startsWith("eyJ") ? { Authorization: "Bearer " + C.SUPABASE_ANON_KEY } : {}),
         "Content-Type": "application/json",
         ...(opts.headers || {})
       }
