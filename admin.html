@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>لوحة الأدمن – وين مقطوعة؟</title>
+  <link rel="icon" href="icons/logo-mark.png">
+  <style>
+    body { font-family: "Segoe UI", Tahoma, Arial, sans-serif; margin: 0; background: #f3f4f6; color: #1C2230; }
+    header { background: #141C30; color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
+    header img { width: 36px; }
+    main { max-width: 900px; margin: 0 auto; padding: 16px; }
+    .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .stat { background: #fff; border-radius: 14px; padding: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+    .stat b { display: block; font-size: 28px; color: #E5383B; }
+    .stat span { color: #6B7280; font-size: 13px; }
+    input, button { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid #E5E7EB; }
+    button { background: #E5383B; color: #fff; border: none; font-weight: 700; cursor: pointer; }
+    button.ghost { background: #f3f4f6; color: #1C2230; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    td, th { padding: 8px 6px; border-bottom: 1px solid #E5E7EB; text-align: right; vertical-align: top; }
+    .muted { color: #6B7280; font-size: 12px; }
+    .bars { display: flex; align-items: flex-end; gap: 3px; height: 120px; }
+    .bars div { flex: 1; background: #E5383B; border-radius: 3px 3px 0 0; min-height: 2px; position: relative; }
+    .hidden { opacity: .45; }
+    #err { color: #B3121B; }
+  </style>
+</head>
+<body>
+  <header><img src="icons/logo-mark.png" alt=""><h1 style="margin:0;font-size:20px">لوحة الأدمن</h1></header>
+  <main>
+    <div class="card" id="login">
+      <p>فوت كلمة سر الأدمن يلي حطيتها بـ Supabase:</p>
+      <input id="secret" type="password" placeholder="كلمة السر">
+      <button id="go">فوت</button>
+      <p id="err"></p>
+    </div>
+
+    <div id="panel" hidden>
+      <h2>المستخدمين</h2>
+      <div class="grid" id="stats"></div>
+
+      <div class="card" style="margin-top:14px">
+        <h3 style="margin-top:0">مستخدمين كل يوم (آخر 30 يوم)</h3>
+        <div class="bars" id="bars"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0">أكتر المناطق</h3>
+        <div id="regions" class="muted"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0">إضافة قطع (من فريق التطبيق، بيطلع مؤكد)</h3>
+        <input id="addPlace" placeholder="اسم المكان، مثلاً: خلدة" list="pl">
+        <datalist id="pl"></datalist>
+        <button id="addBtn">زيد</button>
+        <p class="muted">بيحط النقطة على إحداثيات المنطقة من لائحة المناطق.</p>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0">البلاغات (آخر 24 ساعة)</h3>
+        <table><thead><tr><th>المكان</th><th>المصدر</th><th>الوقت</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+      </div>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="places.js"></script>
+  <script src="data.js"></script>
+  <script>
+    const api = WM_API, $ = id => document.getElementById(id);
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    let secret = sessionStorage.getItem("wm_admin") || "";
+    $("pl").innerHTML = WM_PLACES.map(p => `<option value="${p[0]}">`).join("");
+
+    if (!api.online) $("err").textContent = "قاعدة البيانات مش مربوطة بعد (config.js). اللوحة بتشتغل بس ينربط Supabase.";
+
+    async function load() {
+      try {
+        const s = await api.admin.stats(secret);
+        sessionStorage.setItem("wm_admin", secret);
+        $("login").hidden = true; $("panel").hidden = false;
+        const items = [
+          ["users_today", "مستخدمين اليوم"], ["users_week", "مستخدمين هالأسبوع"], ["users_month", "مستخدمين هالشهر"],
+          ["installs", "ثبّتوا التطبيق"], ["reports_today", "بلاغات اليوم"], ["votes_today", "كبسات مقطوع/مفتوح اليوم"],
+          ["ad_views_month", "مشاهدات الإعلان (30 يوم)"], ["ad_clicks_month", "كبسات عالإعلان (30 يوم)"]
+        ];
+        $("stats").innerHTML = items.map(([k, l]) => `<div class="stat"><b>${(s[k] ?? 0).toLocaleString("en")}</b><span>${l}</span></div>`).join("");
+        const max = Math.max(1, ...s.daily.map(d => d.users));
+        $("bars").innerHTML = s.daily.map(d => `<div title="${d.day}: ${d.users}" style="height:${(d.users / max) * 100}%"></div>`).join("") || '<span class="muted">ما في داتا بعد</span>';
+        $("regions").innerHTML = s.top_regions.length ? s.top_regions.map(r => `${esc(r.region)}: <b>${r.users}</b>`).join(" · ") : "ما في داتا بعد";
+        await loadReports();
+      } catch (e) {
+        $("err").textContent = String(e.message).includes("unauthorized") ? "كلمة السر غلط" : "صار خطأ: " + e.message;
+        $("login").hidden = false; $("panel").hidden = true;
+      }
+    }
+    async function loadReports() {
+      const rows = await api.admin.reports(secret);
+      const src = { user: "👥 الناس", news: "📰 أخبار", admin: "✔️ أدمن" };
+      $("rows").innerHTML = rows.map(r => `<tr class="${r.hidden ? "hidden" : ""}">
+        <td>${esc(r.place || "—")}${r.note ? `<div class="muted">${esc(r.note)}</div>` : ""}</td>
+        <td>${src[r.source] || r.source}${r.source_ref ? `<div class="muted">${esc(r.source_ref)}</div>` : ""}</td>
+        <td class="muted">${new Date(r.created_at).toLocaleString("ar-LB")}</td>
+        <td><button class="${r.hidden ? "ghost" : ""}" data-id="${r.id}" data-h="${!r.hidden}">${r.hidden ? "رجّع" : "شيل"}</button></td>
+      </tr>`).join("") || '<tr><td colspan="4" class="muted">ما في بلاغات</td></tr>';
+    }
+    $("rows").addEventListener("click", async e => {
+      const b = e.target.closest("button[data-id]"); if (!b) return;
+      await api.admin.setHidden(secret, b.dataset.id, b.dataset.h === "true"); loadReports();
+    });
+    $("addBtn").onclick = async () => {
+      const q = $("addPlace").value.trim();
+      const p = WM_PLACES.find(p => p[0] === q || p[4].includes(q));
+      if (!p) return alert("ما لقيت هالمنطقة باللائحة");
+      await api.admin.add(secret, p[1], p[2], p[0]); $("addPlace").value = ""; loadReports();
+    };
+    $("go").onclick = () => { secret = $("secret").value; load(); };
+    $("secret").addEventListener("keydown", e => e.key === "Enter" && $("go").click());
+    if (secret && api.online) load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>وين مقطوعة؟ – خريطة قطع الطرقات بلبنان</title>
+  <meta name="description" content="خريطة مباشرة لقطع الطرقات بلبنان. شوف وين مقطوع، بلّغ عن قطع، وقول إذا انفتح.">
+  <meta name="theme-color" content="#E5383B">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/logo-mark.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="وين مقطوعة؟">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="icons/logo-mark.png" alt="" class="logo">
+      <h1>وين مقطوعة؟</h1>
+    </div>
+    <div class="top-actions">
+      <button id="installBtn" class="chip install" hidden>⬇️ ثبّت التطبيق</button>
+      <button id="listBtn" class="chip">☰ اللائحة</button>
+    </div>
+  </header>
+
+  <div id="demoBanner" class="banner" hidden>وضع تجريبي: البلاغات محفوظة على جهازك بس</div>
+
+  <div class="search">
+    <input id="searchInput" type="search" placeholder="🔍 دوّر على منطقة… (خلدة، جل الديب، صيدا)" list="placesList" autocomplete="off">
+    <datalist id="placesList"></datalist>
+  </div>
+
+  <main id="map" aria-label="خريطة قطع الطرقات"></main>
+
+  <div class="legend">
+    <span><i class="dot red"></i>مقطوع</span>
+    <span><i class="dot yellow"></i>غير مؤكد</span>
+    <span><i class="dot green"></i>انفتح</span>
+  </div>
+
+  <button id="locateBtn" class="round locate" title="موقعي" aria-label="موقعي">📍</button>
+  <button id="reportBtn" class="fab">＋ في قطع هون</button>
+
+  <!-- وضع اختيار المكان -->
+  <div id="crosshair" class="crosshair" hidden>📌</div>
+  <div id="reportPanel" class="sheet" hidden>
+    <h2>وين القطع؟</h2>
+    <p class="hint">حرّك الخريطة لحتى يصير الدبوس 📌 على مكان القطع، أو كبوس "موقعي".</p>
+    <label>اسم المكان <input id="placeInput" maxlength="120" placeholder="مثلاً: أوتوستراد خلدة"></label>
+    <label>ملاحظة (اختياري) <input id="noteInput" maxlength="200" placeholder="مثلاً: إطارات مشتعلة، السير محوّل"></label>
+    <div class="row">
+      <button id="useMyLoc" class="btn ghost">📍 موقعي</button>
+      <button id="cancelReport" class="btn ghost">إلغاء</button>
+      <button id="submitReport" class="btn red">تأكيد القطع</button>
+    </div>
+  </div>
+
+  <!-- اللائحة -->
+  <aside id="listPanel" class="sheet list" hidden>
+    <div class="sheet-head">
+      <h2>الطرقات هلّق</h2>
+      <button id="closeList" class="x" aria-label="سكّر">✕</button>
+    </div>
+    <ul id="reportList"></ul>
+  </aside>
+
+  <!-- شرح التثبيت عالآيفون -->
+  <div id="iosSheet" class="sheet" hidden>
+    <div class="sheet-head">
+      <h2>ثبّت "وين مقطوعة؟" عالآيفون</h2>
+      <button id="closeIos" class="x" aria-label="سكّر">✕</button>
+    </div>
+    <ol class="ios-steps">
+      <li>كبوس زر المشاركة <b>⬆️</b> تحت بـ Safari</li>
+      <li>انزل ونقّي <b>"إضافة إلى الشاشة الرئيسية"</b></li>
+      <li>كبوس <b>"إضافة"</b>، وبيطلع التطبيق عالشاشة</li>
+    </ol>
+    <div class="ios-arrow">⬇️</div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <footer id="adBar" class="ad"></footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="config.js"></script>
+  <script src="places.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

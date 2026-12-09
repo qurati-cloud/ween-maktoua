@@ -1,0 +1,242 @@
+(function () {
+  const C = window.WM_CONFIG;
+  const api = window.WM_API;
+  const $ = id => document.getElementById(id);
+  const HOUR = 3600e3;
+
+  // ---------- الخريطة ----------
+  const map = L.map("map", { zoomControl: false, attributionControl: true }).setView([33.89, 35.6], 9);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(map);
+  map.setMaxBounds([[32.6, 34.6], [35.0, 37.0]]);
+  const layer = L.layerGroup().addTo(map);
+
+  if (!api.online) { $("demoBanner").hidden = false; document.body.classList.add("has-banner"); }
+
+  // ---------- أدوات ----------
+  function toast(msg, ms = 2600) {
+    const t = $("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), ms);
+  }
+  function ago(iso) {
+    const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+    if (m < 1) return "هلّق";
+    if (m < 60) return m === 1 ? "من دقيقة" : m === 2 ? "من دقيقتين" : `من ${m} دقيقة`;
+    const h = Math.round(m / 60);
+    return h === 1 ? "من ساعة" : h === 2 ? "من ساعتين" : `من ${h} ساعات`;
+  }
+  const esc = s => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  function nearestPlace(lat, lng, maxKm = 6) {
+    let best = null, bd = Infinity;
+    for (const p of WM_PLACES) {
+      const d = Math.hypot((p[1] - lat) * 111, (p[2] - lng) * 92);
+      if (d < bd) { bd = d; best = p; }
+    }
+    return bd <= maxKm ? best : null;
+  }
+
+  // حالة النقطة: closed / unconfirmed / open أو null (مخفية)
+  function statusOf(r) {
+    const age = (Date.now() - new Date(r.last_activity)) / HOUR;
+    if (r.last_value === "open") return age > C.OPEN_VISIBLE_HOURS ? null : { s: "open", faded: false };
+    if (age > C.HIDE_AFTER_HOURS) return null;
+    const confirmed = r.source === "admin" || r.closed_count >= C.CONFIRM_COUNT;
+    return { s: confirmed ? "closed" : "unconfirmed", faded: age > C.FADE_AFTER_HOURS, fresh: age < 0.5 };
+  }
+  const LABEL = { closed: "🔴 مقطوع", unconfirmed: "🟡 مقطوع – غير مؤكد", open: "🟢 انفتح" };
+  const ICON = { closed: "⛔", unconfirmed: "⚠️", open: "✅" };
+
+  function myVotes() { try { return JSON.parse(localStorage.getItem("wm_votes") || "{}"); } catch (e) { return {}; } }
+  function rememberVote(id, v) { const m = myVotes(); m[id] = v; try { localStorage.setItem("wm_votes", JSON.stringify(m)); } catch (e) {} }
+
+  function popupHtml(r, st) {
+    const mine = myVotes()[r.id];
+    const src = r.source === "news" ? "📰 من الأخبار" : r.source === "admin" ? "✔️ من فريق التطبيق" : "👥 من الناس";
+    const place = r.place || (nearestPlace(r.lat, r.lng) || [])[0] || "مكان على الخريطة";
+    return `<div class="pop">
+      <h3>${esc(place)}</h3>
+      <div class="status ${st.s}">${LABEL[st.s]}</div>
+      ${r.note ? `<div>${esc(r.note)}</div>` : ""}
+      <div class="meta">${r.closed_count} قالوا مقطوع · ${r.open_count} قالوا مفتوح · آخر تحديث ${ago(r.last_activity)}<br>${src}</div>
+      <div class="row">
+        <button class="btn red" data-vote="closed" data-id="${r.id}" ${mine === "closed" ? "disabled" : ""}>🔴 مقطوع</button>
+        <button class="btn green" data-vote="open" data-id="${r.id}" ${mine === "open" ? "disabled" : ""}>🟢 مفتوح</button>
+      </div>
+      <a class="alt" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}&travelmode=driving">🧭 دوّر على طريق بديل</a>
+    </div>`;
+  }
+
+  // ---------- تحميل وعرض ----------
+  let reports = [];
+  let openPopupId = null;
+  async function refresh() {
+    try { reports = await api.list(); }
+    catch (e) { console.warn(e); toast("ما قدرنا نجيب آخر التحديثات، منرجع نجرب"); return; }
+    render();
+  }
+  function render() {
+    layer.clearLayers();
+    const visible = [];
+    for (const r of reports) {
+      const st = statusOf(r);
+      if (!st) continue;
+      visible.push({ r, st });
+      const icon = L.divIcon({
+        className: "", iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -16],
+        html: `<div class="wm-marker ${st.s}${st.faded ? " faded" : ""}${st.fresh ? " fresh" : ""}">${ICON[st.s]}</div>`
+      });
+      const m = L.marker([r.lat, r.lng], { icon }).addTo(layer);
+      m.bindPopup(() => popupHtml(r, st));
+      m.on("popupopen", () => (openPopupId = r.id));
+      m.on("popupclose", () => (openPopupId === r.id ? (openPopupId = null) : 0));
+      if (openPopupId === r.id) setTimeout(() => m.openPopup(), 0);
+    }
+    renderList(visible);
+  }
+  function renderList(visible) {
+    const order = { closed: 0, unconfirmed: 1, open: 2 };
+    visible.sort((a, b) => order[a.st.s] - order[b.st.s] || new Date(b.r.last_activity) - new Date(a.r.last_activity));
+    const ul = $("reportList");
+    if (!visible.length) { ul.innerHTML = `<li class="empty">ما في قطع طرقات مبلّغ عنها هلّق 👍</li>`; return; }
+    ul.innerHTML = visible.map(({ r, st }) => {
+      const place = r.place || (nearestPlace(r.lat, r.lng) || [])[0] || "مكان على الخريطة";
+      return `<li data-id="${r.id}"><div class="wm-marker ${st.s}" style="flex:none;width:30px;height:30px">${ICON[st.s]}</div>
+        <div><b>${esc(place)}</b><div class="meta">${LABEL[st.s]} · ${ago(r.last_activity)}</div></div></li>`;
+    }).join("");
+  }
+  $("reportList").addEventListener("click", e => {
+    const li = e.target.closest("li[data-id]"); if (!li) return;
+    const r = reports.find(x => String(x.id) === li.dataset.id); if (!r) return;
+    $("listPanel").hidden = true;
+    map.flyTo([r.lat, r.lng], 15);
+    openPopupId = r.id; setTimeout(render, 600);
+  });
+
+  // التصويت من داخل النافذة
+  document.addEventListener("click", async e => {
+    const b = e.target.closest("button[data-vote]"); if (!b) return;
+    const id = b.dataset.id, v = b.dataset.vote;
+    b.disabled = true;
+    try {
+      await api.vote(id, v);
+      rememberVote(id, v);
+      toast(v === "open" ? "شكراً! سجّلنا إنو انفتح 🟢" : "شكراً! سجّلنا إنو بعدها مقطوعة 🔴");
+      openPopupId = id; await refresh();
+    } catch (err) { b.disabled = false; toast("صار في مشكلة، جرّب كمان مرة"); }
+  });
+
+  // ---------- البحث ----------
+  $("placesList").innerHTML = WM_PLACES.map(p => `<option value="${p[0]}">`).join("");
+  $("searchInput").addEventListener("change", e => {
+    const q = e.target.value.trim(); if (!q) return;
+    const p = WM_PLACES.find(p => p[0] === q || p[4].includes(q)) || WM_PLACES.find(p => p[0].includes(q));
+    if (p) { map.flyTo([p[1], p[2]], 14); e.target.blur(); } else toast("ما لقينا هالمنطقة، جرّب اسم تاني");
+  });
+
+  // ---------- موقعي ----------
+  let meMarker = null;
+  function locate(cb) {
+    if (!navigator.geolocation) return toast("التلفون ما بيدعم تحديد الموقع");
+    navigator.geolocation.getCurrentPosition(pos => {
+      const ll = [pos.coords.latitude, pos.coords.longitude];
+      if (meMarker) meMarker.setLatLng(ll);
+      else meMarker = L.circleMarker(ll, { radius: 8, color: "#fff", weight: 3, fillColor: "#2563EB", fillOpacity: 1 }).addTo(map);
+      map.flyTo(ll, 15);
+      cb && cb(ll);
+    }, () => toast("ما قدرنا نعرف موقعك. اسمح للتطبيق بالموقع أو حرّك الخريطة بإيدك"), { enableHighAccuracy: true, timeout: 10000 });
+  }
+  $("locateBtn").onclick = () => locate();
+
+  // ---------- بلاغ جديد ----------
+  function setReporting(on) {
+    $("reportPanel").hidden = !on; $("crosshair").hidden = !on;
+    $("reportBtn").hidden = on; $("listPanel").hidden = true;
+    if (on) { map.closePopup(); suggestPlace(); if (map.getZoom() < 13) toast("قرّب الخريطة عالمكان بالزبط"); }
+  }
+  function suggestPlace() {
+    const c = map.getCenter(); const p = nearestPlace(c.lat, c.lng, 3);
+    const inp = $("placeInput");
+    if (!inp.dataset.touched) inp.value = p ? p[0] : "";
+  }
+  $("placeInput").addEventListener("input", e => (e.target.dataset.touched = "1"));
+  map.on("moveend", () => { if (!$("reportPanel").hidden) suggestPlace(); });
+  $("reportBtn").onclick = () => setReporting(true);
+  $("cancelReport").onclick = () => setReporting(false);
+  $("useMyLoc").onclick = () => locate();
+  $("submitReport").onclick = async () => {
+    if (map.getZoom() < 12) return toast("قرّب الخريطة أكتر لتحدد المكان بالزبط");
+    const c = map.getCenter();
+    const btn = $("submitReport"); btn.disabled = true;
+    try {
+      const id = await api.report({ lat: c.lat, lng: c.lng, place: $("placeInput").value.trim(), note: $("noteInput").value.trim() });
+      rememberVote(id, "closed");
+      $("noteInput").value = ""; delete $("placeInput").dataset.touched;
+      setReporting(false); toast("وصل البلاغ، شكراً إلك! 🙏");
+      openPopupId = id; await refresh();
+    } catch (e) {
+      toast(String(e.message).includes("rate_limited") ? "بعتت بلاغات كتير هالساعة، استنى شوي" : "ما وصل البلاغ، جرّب كمان مرة");
+    } finally { btn.disabled = false; }
+  };
+
+  // ---------- اللائحة ----------
+  $("listBtn").onclick = () => { $("listPanel").hidden = !$("listPanel").hidden; };
+  $("closeList").onclick = () => ($("listPanel").hidden = true);
+
+  // ---------- التثبيت ----------
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let deferredPrompt = null;
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; if (!isStandalone) $("installBtn").hidden = false; });
+  if (isIOS && !isStandalone) $("installBtn").hidden = false;
+  $("installBtn").onclick = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      if (outcome === "accepted") $("installBtn").hidden = true;
+    } else if (isIOS) {
+      $("iosSheet").hidden = false;
+    } else {
+      toast("افتح الموقع بـ Chrome وكبوس ⋮ بعدين \"تثبيت التطبيق\"", 4000);
+    }
+  };
+  $("closeIos").onclick = () => ($("iosSheet").hidden = true);
+  window.addEventListener("appinstalled", () => { $("installBtn").hidden = true; api.event("install"); toast("تثبّت التطبيق 🎉"); });
+  if (isStandalone) { try { if (!localStorage.getItem("wm_installed")) { localStorage.setItem("wm_installed", "1"); api.event("install"); } } catch (e) {} }
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+  // ---------- الإعلان ----------
+  function renderAd() {
+    const bar = $("adBar"); const ad = C.AD || {};
+    if (ad.active && (ad.text || ad.image)) {
+      const inner = `${ad.image ? `<img src="${esc(ad.image)}" alt="${esc(ad.text)}">` : ""}${ad.text && !ad.image ? esc(ad.text) : ""}<span class="ad-tag">إعلان</span>`;
+      bar.innerHTML = ad.link ? `<a href="${esc(ad.link)}" target="_blank" rel="noopener sponsored" id="adLink">${inner}</a>` : `<span>${inner}</span>`;
+      api.event("ad_view");
+      const a = $("adLink"); if (a) a.addEventListener("click", () => api.event("ad_click"));
+    } else {
+      const wa = C.ADS_WHATSAPP ? `https://wa.me/${C.ADS_WHATSAPP}?text=${encodeURIComponent("مرحبا، بدي أعلن على وين مقطوعة؟")}` : "";
+      bar.innerHTML = wa ? `<a href="${wa}" target="_blank" rel="noopener">📣 إعلانك هون، تواصل معنا</a>` : `<span>📣 إعلانك هون</span>`;
+    }
+  }
+  renderAd();
+
+  // ---------- الإحصاءات (زيارة) ----------
+  (async () => {
+    let region = null;
+    try {
+      const perm = navigator.permissions && await navigator.permissions.query({ name: "geolocation" });
+      if (perm && perm.state === "granted") {
+        const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { timeout: 5000 }));
+        const p = nearestPlace(pos.coords.latitude, pos.coords.longitude, 40); region = p ? p[3] : null;
+      }
+    } catch (e) {}
+    api.event("visit", region);
+  })();
+
+  refresh();
+  setInterval(refresh, (C.REFRESH_SECONDS || 30) * 1000);
+  setInterval(render, 60 * 1000); // لتحديث "من قديش" والبهتان
+})();
