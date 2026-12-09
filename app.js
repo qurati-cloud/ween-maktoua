@@ -8,8 +8,8 @@
   const map = L.map("map", { zoomControl: false, attributionControl: true }).setView([33.89, 35.6], 9);
   // خريطة OpenFreeMap (مجانية) بلا أي رموز: بس طرقات وأسماء مناطق.
   // إذا ما اشتغلت لأي سبب، منرجع لخريطة OpenStreetMap العادية.
-  const ATTR = "© OpenFreeMap © OpenMapTiles © OpenStreetMap"; // الرخصة بتفرض ذكر المصدر
-  const osmFallback = () => L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+  const ATTR = "OpenFreeMap · OpenMapTiles · OpenStreetMap"; // الرخصة بتفرض ذكر المصدر
+  const osmFallback = () => L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "OpenStreetMap" }).addTo(map);
   if (window.maplibregl && L.maplibreGL) {
     // ليطلع العربي متصل ومن اليمين لليسار
     try { maplibregl.setRTLTextPlugin("https://cdn.jsdelivr.net/npm/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js", false); } catch (e) {}
@@ -31,9 +31,6 @@
     osmFallback();
   }
   map.attributionControl.setPrefix(false); // شيل علم/رابط Leaflet
-  // المصدر مخفي ورا ⓘ: كبسة بتفرجيه، وكبسة تانية بتخبيه
-  const attrEl = map.attributionControl.getContainer();
-  attrEl.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); attrEl.classList.toggle("open"); });
   map.setMaxBounds([[32.6, 34.6], [35.0, 37.0]]);
   const layer = L.layerGroup().addTo(map);
 

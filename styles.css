@@ -148,9 +148,6 @@ body.has-banner .search { top: 104px; }
 .pop .row { margin-top: 6px; }
 .pop .alt { display: block; text-align: center; margin-top: 8px; font-size: 13px; }
 
-/* ذكر مصدر الخريطة: مخفي ورا زر ⓘ صغير، بينفتح بس إذا حدا كبس عليه (مسموح برخصة OSM للشاشات الصغيرة) */
-.leaflet-control-attribution { font-size: 0 !important; background: transparent !important; padding: 0 !important; cursor: pointer; }
-.leaflet-control-attribution::before { content: "ⓘ"; font-size: 13px; color: #9CA3AF; padding: 2px 5px; display: inline-block; }
-.leaflet-control-attribution.open { font-size: 10px !important; background: rgba(255,255,255,.9) !important; color: #6B7280 !important; padding: 2px 6px !important; }
-.leaflet-control-attribution.open::before { content: ""; padding: 0; }
+/* اسم مصدر الخريطة: نص صغير باهت، بلا علامة © وبلا روابط */
+.leaflet-control-attribution { font-size: 9px !important; background: rgba(255,255,255,.55) !important; color: #9CA3AF !important; pointer-events: none; padding: 0 4px !important; }
 .leaflet-control-attribution a { pointer-events: none; color: inherit !important; text-decoration: none !important; }
