@@ -2,7 +2,8 @@
 -- انسخ هالملف كلّه والصقه بـ Supabase → SQL Editor → Run
 -- بعدين غيّر كلمة سر الأدمن بآخر الملف.
 
-create extension if not exists pgcrypto;
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
 
 -- ========== الجداول ==========
 
@@ -76,7 +77,7 @@ grant select on live_reports to anon, authenticated;
 -- بلاغ جديد من المستخدم (حد: 5 بلاغات بالساعة لكل جهاز)
 create or replace function create_report(p_lat double precision, p_lng double precision,
                                          p_place text, p_note text, p_device text)
-returns uuid language plpgsql security definer set search_path = public as $$
+returns uuid language plpgsql security definer set search_path = public, extensions as $$
 declare new_id uuid; recent int; near_id uuid;
 begin
   if p_device is null or char_length(p_device) < 8 then raise exception 'bad device'; end if;
@@ -107,7 +108,7 @@ end $$;
 
 -- كبسة "مقطوع" أو "مفتوح" (كبسة وحدة لكل جهاز، الجديدة بتلغي القديمة)
 create or replace function cast_vote(p_report uuid, p_value text, p_device text)
-returns void language plpgsql security definer set search_path = public as $$
+returns void language plpgsql security definer set search_path = public, extensions as $$
 begin
   if p_value not in ('closed','open') then raise exception 'bad value'; end if;
   if p_device is null or char_length(p_device) < 8 then raise exception 'bad device'; end if;
@@ -118,7 +119,7 @@ end $$;
 
 -- تسجيل زيارة / تثبيت / مشاهدة إعلان / كبسة إعلان
 create or replace function log_event(p_kind text, p_device text, p_region text default null)
-returns void language plpgsql security definer set search_path = public as $$
+returns void language plpgsql security definer set search_path = public, extensions as $$
 begin
   if p_kind not in ('visit','install','ad_view','ad_click') then return; end if;
   if p_device is null or char_length(p_device) < 8 then return; end if;
@@ -131,12 +132,12 @@ end $$;
 -- ========== دوال الأدمن (بكلمة سر) ==========
 
 create or replace function is_admin(p_secret text) returns boolean
-language sql security definer set search_path = public as $$
-  select exists (select 1 from app_secrets where name = 'admin' and value = crypt(p_secret, value));
+language sql security definer set search_path = public, extensions as $$
+  select exists (select 1 from app_secrets where name = 'admin' and value = extensions.crypt(p_secret, value));
 $$;
 
 create or replace function admin_stats(p_secret text)
-returns json language plpgsql security definer set search_path = public as $$
+returns json language plpgsql security definer set search_path = public, extensions as $$
 declare result json;
 begin
   if not is_admin(p_secret) then raise exception 'unauthorized'; end if;
@@ -163,21 +164,21 @@ begin
 end $$;
 
 create or replace function admin_reports(p_secret text)
-returns setof reports language plpgsql security definer set search_path = public as $$
+returns setof reports language plpgsql security definer set search_path = public, extensions as $$
 begin
   if not is_admin(p_secret) then raise exception 'unauthorized'; end if;
   return query select * from reports where created_at > now() - interval '24 hours' order by created_at desc;
 end $$;
 
 create or replace function admin_set_hidden(p_secret text, p_report uuid, p_hidden boolean)
-returns void language plpgsql security definer set search_path = public as $$
+returns void language plpgsql security definer set search_path = public, extensions as $$
 begin
   if not is_admin(p_secret) then raise exception 'unauthorized'; end if;
   update reports set hidden = p_hidden where id = p_report;
 end $$;
 
 create or replace function admin_add_report(p_secret text, p_lat double precision, p_lng double precision, p_place text)
-returns uuid language plpgsql security definer set search_path = public as $$
+returns uuid language plpgsql security definer set search_path = public, extensions as $$
 declare new_id uuid;
 begin
   if not is_admin(p_secret) then raise exception 'unauthorized'; end if;
@@ -192,5 +193,5 @@ revoke execute on function is_admin from public, anon, authenticated;
 
 -- ========== كلمة سر الأدمن ==========
 -- غيّر 'CHANGE-ME' لكلمة سر قوية قبل ما تكبس Run
-insert into app_secrets(name, value) values ('admin', crypt('CHANGE-ME', gen_salt('bf')))
+insert into app_secrets(name, value) values ('admin', extensions.crypt('CHANGE-ME', extensions.gen_salt('bf')))
 on conflict (name) do update set value = excluded.value;
