@@ -11,6 +11,8 @@
   const ATTR = "© OpenFreeMap © OpenMapTiles © OpenStreetMap"; // الرخصة بتفرض ذكر المصدر
   const osmFallback = () => L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
   if (window.maplibregl && L.maplibreGL) {
+    // ليطلع العربي متصل ومن اليمين لليسار
+    try { maplibregl.setRTLTextPlugin("https://cdn.jsdelivr.net/npm/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js", false); } catch (e) {}
     // منجيب الستايل ومنشيل منه كل طبقات الرموز قبل ما نرسمه
     fetch("https://tiles.openfreemap.org/styles/liberty")
       .then(r => r.json())
