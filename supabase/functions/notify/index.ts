@@ -96,6 +96,15 @@ Deno.serve(async (req) => {
     if (req.method === "GET" || url.searchParams.has("key")) {
       return new Response(JSON.stringify({ publicKey: keys.publicKey }), { headers: { ...cors, "content-type": "application/json" } });
     }
+    // منشور ترحيب لمرة وحدة (للتجربة): POST {"welcome":true}
+    const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
+    if (body.welcome) {
+      const seen = await sb(`social_sent?select=key&key=eq.welcome`);
+      if (seen?.length) return new Response(JSON.stringify({ ok: true, welcome: "already" }), { headers: cors });
+      await sb("social_sent", { method: "POST", body: JSON.stringify({ key: "welcome" }) });
+      const res = await postSocial(`👋 أهلاً بكم بقناة «وين مقطوعة؟»\nهون بتنزل أخبار قطع وفتح الطرقات بلبنان أول بأول، اوتوماتيكياً.\n\n🗺️ الخريطة المباشرة: ${APP}\n🔔 فعّل إشعارات منطقتك من التطبيق\n⚡ Developed by Wamdah: https://wamdah.ca`);
+      return new Response(JSON.stringify({ ok: true, welcome: res }), { headers: cors });
+    }
     webpush.setVapidDetails("mailto:noreply@wamdah.ca", keys.publicKey, keys.privateKey);
     let social: any = {};
     try { social = await socialRound(); } catch (e) { social = { error: String(e) }; }
