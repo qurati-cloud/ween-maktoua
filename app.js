@@ -8,8 +8,10 @@
   const map = L.map("map", { zoomControl: false, attributionControl: true }).setView([33.89, 35.6], 9);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    // رخصة OpenStreetMap بتفرض ذكر المصدر، فمنخليه نص صغير بلا رابط
+    attribution: "© OpenStreetMap"
   }).addTo(map);
+  map.attributionControl.setPrefix(false); // شيل علم/رابط Leaflet
   map.setMaxBounds([[32.6, 34.6], [35.0, 37.0]]);
   const layer = L.layerGroup().addTo(map);
 

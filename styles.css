@@ -147,3 +147,7 @@ body.has-banner .search { top: 92px; }
 .pop .meta { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
 .pop .row { margin-top: 6px; }
 .pop .alt { display: block; text-align: center; margin-top: 8px; font-size: 13px; }
+
+/* ذكر مصدر الخريطة: صغير، باهت، وما بينكبس */
+.leaflet-control-attribution { font-size: 9px !important; background: rgba(255,255,255,.55) !important; color: #6B7280 !important; pointer-events: none; padding: 0 4px !important; }
+.leaflet-control-attribution a { pointer-events: none; color: inherit !important; text-decoration: none !important; }

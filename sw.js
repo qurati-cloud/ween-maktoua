@@ -1,5 +1,5 @@
 // Service worker: بيخلي التطبيق يفتح بسرعة ويتثبت. الداتا دايماً من الإنترنت.
-const CACHE = "wm-v2";
+const CACHE = "wm-v3";
 const SHELL = ["./", "index.html", "styles.css", "app.js", "data.js", "places.js", "config.js",
   "manifest.webmanifest", "icons/logo-mark.png", "icons/icon-192.png", "icons/icon-512.png"];
 
