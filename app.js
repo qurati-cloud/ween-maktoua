@@ -124,8 +124,8 @@
     renderList(visible);
   }
   function renderList(visible) {
-    const order = { closed: 0, open: 1 };
-    visible.sort((a, b) => order[a.st.s] - order[b.st.s] || new Date(b.r.last_activity) - new Date(a.r.last_activity));
+    // الأحدث أولاً
+    visible.sort((a, b) => new Date(b.r.last_activity) - new Date(a.r.last_activity));
     const ul = $("reportList");
     if (!visible.length) { ul.innerHTML = `<li class="empty">لا يوجد قطع طرقات مبلَّغ عنه 👍</li>`; return; }
     ul.innerHTML = visible.map(({ r, st }) => {
