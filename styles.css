@@ -98,6 +98,7 @@ body.has-banner .search { top: 104px; }
 .btn.red { background: var(--red); color: #fff; flex: 1.4; }
 .btn.green { background: var(--green); color: #fff; }
 .btn.ghost { background: #f3f4f6; color: var(--ink); }
+.btn.share { display: block; width: 100%; margin-top: 8px; background: #25D366; color: #fff; }
 .btn:disabled { opacity: .5; }
 
 .list ul { list-style: none; margin: 0; padding: 0; }

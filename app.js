@@ -92,6 +92,7 @@
         <button class="btn red" data-vote="closed" data-id="${r.id}" ${mine === "closed" ? "disabled" : ""}>🔴 مقطوعة</button>
         <button class="btn green" data-vote="open" data-id="${r.id}" ${mine === "open" ? "disabled" : ""}>🟢 مفتوحة</button>
       </div>
+      <button class="btn share" data-share="${r.id}">📤 شارك عالواتساب</button>
       <a class="alt" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}&travelmode=driving">🧭 دوّر على طريق بديل</a>
     </div>`;
   }
@@ -153,6 +154,21 @@
       toast(v === "open" ? "شكراً! سجّلنا إنو انفتح 🟢" : "شكراً! سجّلنا إنو بعدها مقطوعة 🔴");
       openPopupId = id; await refresh();
     } catch (err) { b.disabled = false; toast("صار في مشكلة، جرّب كمان مرة"); }
+  });
+
+  // ---------- المشاركة ----------
+  const APP_URL = "https://qurati-cloud.github.io/ween-maktoua/";
+  function shareText(r) {
+    const st = statusOf(r) || { s: r.last_value === "open" ? "open" : "closed" };
+    const place = r.place || (nearestPlace(r.lat, r.lng) || [])[0] || "طريق";
+    const what = st.s === "open" ? "🟢 " + place + " مفتوحة" : "🔴 " + place + " مقطوعة";
+    return `${what} (${ago(r.last_activity)})\nشوف كل الطرقات المقطوعة بلبنان مباشرة على «وين مقطوعة؟»:\n${APP_URL}`;
+  }
+  document.addEventListener("click", async e => {
+    const b = e.target.closest("button[data-share]"); if (!b) return;
+    const r = reports.find(x => String(x.id) === b.dataset.share); if (!r) return;
+    const text = shareText(r);
+    window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
   });
 
   // ---------- البحث ----------
