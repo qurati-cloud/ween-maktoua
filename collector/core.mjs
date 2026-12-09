@@ -5,10 +5,10 @@ const MAX_AGE_H = 3;
 const CLOSED = ["قطع", "مقطوع", "مقطوعة", "يقطعون", "قطعوا", "إطارات", "اطارات", "الدواليب", "إقفال", "اقفال", "مقفل", "مقفلة", "تحويل السير",
   "cut off", "blocked", "block", "closed", "closure", "burning tires", "burned tires", "protesters",
   "coupée", "coupé", "coupées", "bloquée", "bloqué", "bloquées", "fermée", "fermé", "pneus"];
-const OPEN = ["إعادة فتح", "اعادة فتح", "أعيد فتح", "اعيد فتح", "فتح الطريق", "فتحت الطريق", "فُتح", "سالكة", "سالك", "فتح السير", "عادت حركة السير",
+const OPEN = ["إعادة فتح", "اعادة فتح", "يعيد فتح", "أعاد فتح", "اعاد فتح", "يعيدون فتح", "أعادوا فتح", "أعيد فتح", "اعيد فتح", "فتح الطريق", "فتحت الطريق", "فُتح", "سالكة", "سالك", "فتح السير", "عادت حركة السير",
   "reopened", "re-opened", "are open", "is open", "now open", "open in both directions", "passable",
   "rouverte", "rouvert", "rouvertes", "réouverture", "dégagée"];
-const ROADISH = ["طريق", "أوتوستراد", "اوتوستراد", "السير", "جسر", "مستديرة", "دوار", "تقاطع", "مفرق", "ساحة", "الطرقات", "إطارات", "اطارات", "الدواليب",
+const ROADISH = ["طريق", "طرق", "أوتوستراد", "اوتوستراد", "السير", "جسر", "مستديرة", "دوار", "تقاطع", "مفرق", "ساحة", "الطرقات", "إطارات", "اطارات", "الدواليب",
   "road", "highway", "junction", "roundabout", "square", "bridge", "traffic", "tires",
   "route", "autoroute", "rond-point", "carrefour", "circulation", "pont"];
 
@@ -51,8 +51,7 @@ export function extract(text) {
   let current = classify(text);
   for (const line of text.split(/\n|⬥|•|;|؛/)) {
     const own = classify(line);
-    const lineKind = own || (/(open|سالك|فتح)/i.test(norm(line)) && !/(closed|cut|قطع|مقطوع)/i.test(norm(line)) ? "open" : null);
-    if (lineKind) current = lineKind;
+    if (own) current = own;
     if (!current) continue;
     if (/^[^\n]{0,30}:\s*$/.test(line.trim())) continue; // عنوان منطقة متل "Tripoli:"
     let places = findPlaces(line);

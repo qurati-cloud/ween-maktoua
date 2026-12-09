@@ -1,15 +1,16 @@
 {
-  "_note": "rss: روابط RSS أو Atom لمواقع أخبار (عربي، إنكليزي، فرنسي). telegram: أسماء قنوات تلغرام عامة (الاسم بعد t.me/). زيد أو شيل متل ما بدك.",
+  "_note": "rss: روابط RSS أو Atom لمواقع أخبار (عربي، إنكليزي، فرنسي). telegram: أسماء قنوات تلغرام عامة (الاسم بعد t.me/). زيد أو شيل متل ما بدك. (نافذة العرب وThe961 بيرفضوا القراءة الآلية، فشلناهن.)",
   "rss": [
     "https://www.lbcgroup.tv/Rss/latest-news/ar",
     "https://www.aljadeed.tv/Rss/latest-news/ar",
-    "https://www.arabwindow.net/feed",
     "https://www.annahar.com/rss",
     "https://www.almodon.com/rss",
     "https://www.lbcgroup.tv/Rss/latest-news/en",
     "http://www.naharnet.com/tags/lebanon/en/feed.atom",
-    "https://libnanews.com/feed",
-    "https://the961.com/feed"
+    "https://libnanews.com/feed"
   ],
-  "telegram": ["LebUpdate", "LebanonOSINT"]
+  "telegram": [
+    "LebUpdate",
+    "LebanonOSINT"
+  ]
 }
