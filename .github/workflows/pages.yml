@@ -21,7 +21,7 @@ jobs:
       - name: تجهيز الملفات
         run: |
           mkdir _site
-          cp -r index.html admin.html styles.css app.js data.js places.js config.js sw.js manifest.webmanifest icons _site/
+          cp -r index.html admin.html news.html advertise.html page.css i18n.js styles.css app.js data.js places.js config.js sw.js manifest.webmanifest icons _site/
           touch _site/.nojekyll
           sed -i -E "s/\?v=[0-9a-z]+/?v=${GITHUB_SHA::7}/g" _site/index.html _site/admin.html _site/news.html _site/advertise.html
       - uses: actions/configure-pages@v5
