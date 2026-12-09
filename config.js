@@ -24,7 +24,7 @@ window.WM_CONFIG = {
   // صفحات التواصل (فاضي = ما بيبيّن)
   SOCIAL: {
     facebook: "https://www.facebook.com/profile.php?id=61597523035735",
-    instagram: "https://www.instagram.com/ween.matuaa/",
+    instagram: "https://www.instagram.com/ween.wamdah.ca/",
     telegram: "https://t.me/ween_wamdah_ca"
   },
   // رقم الواتساب يلي بيتواصلوا عليه المعلنين (بالصيغة الدولية بلا +)، مثلاً 9617xxxxxx
