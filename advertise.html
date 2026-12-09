@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>أعلن معنا – وين مقطوعة؟</title>
+  <meta name="description" content="أعلن على وين مقطوعة؟، خريطة قطع الطرقات بلبنان. إعلانك بيطلع لكل يلي عم يتنقّل.">
+  <meta property="og:title" content="أعلن معنا – وين مقطوعة؟">
+  <meta property="og:image" content="https://ween.wamdah.ca/icons/og-image.jpg">
+  <meta property="og:url" content="https://ween.wamdah.ca/advertise.html">
+  <meta name="theme-color" content="#141C30">
+  <link rel="icon" href="icons/logo-mark.png">
+  <link rel="stylesheet" href="page.css?v=1">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./"><img src="icons/logo-mark.png" alt=""><b>وين مقطوعة؟</b></a>
+    <div class="acts">
+      <button id="langBtn" class="chip">EN</button>
+      <a class="chip red" href="./" data-en="🗺️ Map">🗺️ الخريطة</a>
+    </div>
+  </header>
+  <main>
+    <h1 data-en="Advertise with us">أعلن معنا</h1>
+    <p class="sub" data-en="Ween Maktoua? is the live road-closures map of Lebanon. People open it before they leave home, so your ad reaches people on the move, at the moment they decide where to go.">«وين مقطوعة؟» هو خريطة قطع الطرقات المباشرة بلبنان. الناس بيفتحوه قبل ما يطلعوا من البيت، يعني إعلانك بيوصل للناس يلي عم يتنقّلوا، بالوقت يلي عم يقرروا وين رايحين.</p>
+
+    <div class="stats">
+      <div class="stat"><b id="sMonth">…</b><span data-en="users in the last 30 days">مستخدم بآخر ٣٠ يوم</span></div>
+      <div class="stat"><b id="sWeek">…</b><span data-en="users in the last 7 days">مستخدم بآخر ٧ أيام</span></div>
+      <div class="stat"><b id="sInstalls">…</b><span data-en="app installs">تثبيت للتطبيق</span></div>
+      <div class="stat"><b id="sPush">…</b><span data-en="alert subscribers">مشترك بالإشعارات</span></div>
+      <div class="stat"><b id="sReports">…</b><span data-en="road reports this month">بلاغ طرقات هالشهر</span></div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0" data-en="Ad formats">أشكال الإعلان</h2>
+      <ul class="plain" data-en="<li><b>Bottom banner</b>: always visible under the map, on every visit.</li><li><b>Sponsored post</b> on our Telegram, Facebook and Instagram pages.</li><li><b>Alternative route sponsor</b>: e.g. a station or restaurant on the detour.</li>">
+        <li><b>بانر تحت</b>: ظاهر دايماً تحت الخريطة، بكل زيارة.</li>
+        <li><b>منشور ممَوَّل</b> على صفحاتنا بتلغرام وفيسبوك وإنستغرام.</li>
+        <li><b>راعي الطريق البديل</b>: مثلاً محطة أو مطعم عالطريق البديلة.</li>
+      </ul>
+      <p class="muted" style="color:var(--muted);font-size:14px" data-en="Numbers on this page update automatically from the app.">الأرقام بهالصفحة بتتحدث أوتوماتيك من التطبيق.</p>
+    </div>
+
+    <div class="card" style="text-align:center">
+      <p style="margin-top:0" data-en="Talk to us on WhatsApp for prices and availability:">احكينا عالواتساب للأسعار والمواعيد المتاحة:</p>
+      <a id="waBtn" class="btn wa" target="_blank" rel="noopener" data-en="💬 Contact us on WhatsApp">💬 تواصل معنا عالواتساب</a>
+    </div>
+  </main>
+  <footer>
+    <div class="links"><a href="./" data-en="🗺️ Live map">🗺️ الخريطة المباشرة</a><a href="news.html" data-en="📰 Latest road news">📰 آخر أخبار الطرقات</a></div>
+    <a class="dev" href="https://wamdah.ca" target="_blank" rel="noopener"><img src="icons/wamdah.png" alt="">Developed by <b>wamdah.ca</b></a>
+  </footer>
+
+  <script src="config.js?v=1"></script>
+  <script src="places.js?v=1"></script>
+  <script src="data.js?v=1"></script>
+  <script src="i18n.js?v=1"></script>
+  <script>
+  (function () {
+    const I = WM_I18N, EN = I.lang === "en", C = window.WM_CONFIG || {}, api = window.WM_API;
+    const $ = id => document.getElementById(id);
+    const num = n => EN ? Number(n || 0).toLocaleString("en") : String(Number(n || 0)).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+    if (EN) {
+      document.documentElement.lang = "en"; document.documentElement.dir = "ltr";
+      document.title = "Advertise with us – Ween Maktoua?";
+      document.querySelector(".brand b").textContent = "Ween Maktoua?";
+      document.querySelectorAll("[data-en]").forEach(el => { el.innerHTML = el.dataset.en; });
+    }
+    $("langBtn").textContent = EN ? "ع" : "EN";
+    $("langBtn").onclick = () => I.toggle();
+    const msg = EN ? "Hi, I'd like to advertise on Ween Maktoua?" : "مرحبا، بدي أعلن على وين مقطوعة؟";
+    $("waBtn").href = `https://wa.me/${C.ADS_WHATSAPP || "96181571456"}?text=${encodeURIComponent(msg)}`;
+    api.publicStats().then(s => {
+      s = Array.isArray(s) ? s[0] : s; s = s || {};
+      $("sMonth").textContent = num(s.users_month); $("sWeek").textContent = num(s.users_week);
+      $("sInstalls").textContent = num(s.installs); $("sPush").textContent = num(s.push_subs);
+      $("sReports").textContent = num(s.reports_month);
+    }).catch(() => ["sMonth", "sWeek", "sInstalls", "sPush", "sReports"].forEach(id => $(id).textContent = "–"));
+  })();
+  </script>
+</body>
+</html>

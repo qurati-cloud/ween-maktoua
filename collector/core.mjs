@@ -45,6 +45,16 @@ export const findPlace = text => findPlaces(text)[0] || null;
 
 const BIG = ["بيروت", "طرابلس", "صيدا", "صور", "زحلة", "بعلبك", "جونيه", "جبيل", "النبطية", "عاليه"];
 
+// الاتجاه: "بالاتجاهين" أو "باتجاه بيروت"
+export function findDirection(text) {
+  if (/بالاتجاهين|في الاتجاهين|الاتجاهين|both directions|dans les deux sens/i.test(text)) return "بالاتجاهين";
+  const m = text.match(/(?:ب|في )?اتجاه\s+([^\s،,.؛:()]+(?:\s+[^\s،,.؛:()]+)?)/);
+  if (m) return ("باتجاه " + m[1]).slice(0, 40);
+  const e = text.match(/(?:towards?|direction of|heading to)\s+([A-Z][\w-]+)/);
+  if (e) return ("باتجاه " + e[1]).slice(0, 40);
+  return null;
+}
+
 // الخبر غالباً فيه لائحة مناطق. منقسمه أسطر، وكل سطر بياخد حالته أو حالة العنوان يلي قبله.
 export function extract(text) {
   const out = new Map();
@@ -56,7 +66,8 @@ export function extract(text) {
     if (/^[^\n]{0,30}:\s*$/.test(line.trim())) continue; // عنوان منطقة متل "Tripoli:"
     let places = findPlaces(line);
     if (places.length > 1 && places.some(p => !BIG.includes(p[0]))) places = places.filter(p => !BIG.includes(p[0])); // الأدق أحسن من اسم المدينة
-    for (const p of places) out.set(p[0], { place: p, kind: current });
+    const dir = findDirection(line);
+    for (const p of places) out.set(p[0], { place: p, kind: current, direction: dir });
   }
   return [...out.values()];
 }
@@ -120,7 +131,7 @@ function makeSb(url, key) {
   };
 }
 
-async function save(sb, it, place, kind) {
+async function save(sb, it, place, kind, direction = null) {
   const when = it.date.toISOString();
   // في نقطة لنفس المكان؟ منزيد صوت "الأخبار" عليها بدل نقطة جديدة
   const existing = await sb(`live_reports?select=id&place=eq.${encodeURIComponent(place[0])}&order=last_activity.desc&limit=1`);
@@ -137,7 +148,7 @@ async function save(sb, it, place, kind) {
     if (seen && seen.length) return null; // نفس الخبر انحفظ قبل (والنقطة يمكن انشالت أو خلص وقتها)
     await sb("reports", {
       method: "POST", headers: { Prefer: "return=minimal" },
-      body: JSON.stringify({ lat: place[1], lng: place[2], place: place[0], source: "news", source_ref: ref, created_at: when })
+      body: JSON.stringify({ lat: place[1], lng: place[2], place: place[0], source: "news", source_ref: ref, created_at: when, direction })
     });
     return "added";
   }
@@ -174,11 +185,11 @@ export async function collect({ sources, supabaseUrl, serviceKey, dry = false, l
   for (const it of items) {
     const t = it.date.getTime();
     if (!(t > cutoff) || t > Date.now() + 600e3) continue;
-    for (const { place, kind } of extract(it.text)) {
+    for (const { place, kind, direction } of extract(it.text)) {
       log(kind + " " + place[0] + " ← " + it.from);
       if (dry) continue;
       try {
-        const r = await save(sb, it, place, kind);
+        const r = await save(sb, it, place, kind, direction);
         if (r === "added") added++; else if (r === "confirmed") confirmed++; else if (r === "opened") opened++;
       } catch (e) { log("خطأ بالحفظ (" + place[0] + "): " + e.message); }
     }

@@ -64,6 +64,12 @@
         <h3 style="margin-top:0">البلاغات (آخر 24 ساعة)</h3>
         <table><thead><tr><th>المكان</th><th>المصدر</th><th>الوقت</th><th></th></tr></thead><tbody id="rows"></tbody></table>
       </div>
+
+      <div class="card">
+        <h3 style="margin-top:0">الأجهزة المحظورة</h3>
+        <p class="muted">الجهاز المحظور ما بيقدر يبلّغ ولا يصوّت، وبتنخفى كل بلاغاتو.</p>
+        <div id="banned" class="muted">ما في حدا محظور</div>
+      </div>
     </div>
   </main>
 
@@ -93,6 +99,7 @@
         $("bars").innerHTML = s.daily.map(d => `<div title="${d.day}: ${d.users}" style="height:${(d.users / max) * 100}%"></div>`).join("") || '<span class="muted">ما في داتا بعد</span>';
         $("regions").innerHTML = s.top_regions.length ? s.top_regions.map(r => `${esc(r.region)}: <b>${r.users}</b>`).join(" · ") : "ما في داتا بعد";
         await loadReports();
+        await loadBanned();
       } catch (e) {
         $("err").textContent = String(e.message).includes("unauthorized") ? "كلمة السر غلط" : "صار خطأ: " + e.message;
         $("login").hidden = false; $("panel").hidden = true;
@@ -102,13 +109,27 @@
       const rows = await api.admin.reports(secret);
       const src = { user: "👥 الناس", news: "📰 أخبار", admin: "✔️ أدمن" };
       $("rows").innerHTML = rows.map(r => `<tr class="${r.hidden ? "hidden" : ""}">
-        <td>${esc(r.place || "—")}${r.note ? `<div class="muted">${esc(r.note)}</div>` : ""}</td>
+        <td>${esc(r.place || "—")}${r.direction ? `<div class="muted">↔ ${esc(r.direction)}</div>` : ""}${r.note ? `<div class="muted">${esc(r.note)}</div>` : ""}${r.device_id && r.source === "user" ? `<div class="muted">جهاز: ${esc(r.device_id.slice(0, 8))}</div>` : ""}</td>
         <td>${src[r.source] || r.source}${r.source_ref ? `<div class="muted">${esc(r.source_ref)}</div>` : ""}</td>
         <td class="muted">${new Date(r.created_at).toLocaleString("ar-LB")}</td>
-        <td><button class="${r.hidden ? "ghost" : ""}" data-id="${r.id}" data-h="${!r.hidden}">${r.hidden ? "رجّع" : "شيل"}</button></td>
+        <td><button class="${r.hidden ? "ghost" : ""}" data-id="${r.id}" data-h="${!r.hidden}">${r.hidden ? "رجّع" : "شيل"}</button>
+          ${r.device_id && r.source === "user" ? `<button class="ghost" data-ban="${esc(r.device_id)}" title="${esc(r.device_id)}">🚫 احظر</button>` : ""}</td>
       </tr>`).join("") || '<tr><td colspan="4" class="muted">ما في بلاغات</td></tr>';
     }
+    async function loadBanned() {
+      const list = await api.admin.banned(secret);
+      $("banned").innerHTML = list.length ? list.map(b => `<div>${esc(b.device_id.slice(0, 8))} <span class="muted">${new Date(b.banned_at).toLocaleString("ar-LB")}</span> <button class="ghost" data-unban="${esc(b.device_id)}">فك الحظر</button></div>`).join("") : "ما في حدا محظور";
+    }
+    $("banned").addEventListener("click", async e => {
+      const b = e.target.closest("button[data-unban]"); if (!b) return;
+      await api.admin.ban(secret, b.dataset.unban, false); loadBanned();
+    });
     $("rows").addEventListener("click", async e => {
+      const ban = e.target.closest("button[data-ban]");
+      if (ban) {
+        if (!confirm("أكيد بدك تحظر هالجهاز؟ كل بلاغاتو رح تنخفى.")) return;
+        await api.admin.ban(secret, ban.dataset.ban, true); loadReports(); loadBanned(); return;
+      }
       const b = e.target.closest("button[data-id]"); if (!b) return;
       await api.admin.setHidden(secret, b.dataset.id, b.dataset.h === "true"); loadReports();
     });

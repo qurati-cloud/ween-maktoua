@@ -39,6 +39,7 @@
     </div>
     <div class="top-actions">
       <button id="installBtn" class="chip install" hidden>⬇️ ثبّت التطبيق</button>
+      <button id="langBtn" class="chip lang" aria-label="English / عربي">EN</button>
       <button id="notifyBtn" class="chip" title="الإشعارات">🔔</button>
       <button id="listBtn" class="chip">☰ اللائحة</button>
     </div>
@@ -67,6 +68,13 @@
     <h2>وين القطع؟</h2>
     <p class="hint">حرّك الخريطة لحتى يصير الدبوس 📌 على مكان القطع، أو كبوس "موقعي".</p>
     <label>اسم المكان <input id="placeInput" maxlength="120" placeholder="مثلاً: أوتوستراد خلدة"></label>
+    <label>الاتجاه
+      <select id="dirInput">
+        <option value="">مش معروف</option>
+        <option value="بالاتجاهين">بالاتجاهين</option>
+        <option value="باتجاه واحد">باتجاه واحد</option>
+      </select>
+    </label>
     <label>ملاحظة (اختياري) <input id="noteInput" maxlength="200" placeholder="مثلاً: إطارات مشتعلة، السير محوّل"></label>
     <div class="row">
       <button id="useMyLoc" class="btn ghost">📍 موقعي</button>
@@ -93,6 +101,14 @@
     </div>
     <p class="hint">انتقِ المناطق يلي بدك إشعار عنها، وبيوصلك إشعار أول ما ينقطع طريق فيها، حتى لو التطبيق مسكّر.</p>
     <div id="regionList" class="regions"></div>
+    <details class="myroute">
+      <summary>📍 طرقي (اختياري): نبّهني عن أماكن محددة</summary>
+      <div class="row">
+        <input id="myPlaceInput" list="placesList" placeholder="مثلاً: خلدة، الدورة، جونيه">
+        <button id="addMyPlace" class="btn ghost" style="flex:none">زيد</button>
+      </div>
+      <div id="myPlaces" class="regions"></div>
+    </details>
     <p id="notifyNote" class="hint"></p>
     <div class="row">
       <button id="notifyOff" class="btn ghost" hidden>وقّف الإشعارات</button>
@@ -134,6 +150,7 @@
   <script src="config.js?v=1796844695"></script>
   <script src="places.js?v=1796844695"></script>
   <script src="data.js?v=1796844695"></script>
+  <script src="i18n.js?v=1"></script>
   <script src="app.js?v=1796844695"></script>
 </body>
 </html>

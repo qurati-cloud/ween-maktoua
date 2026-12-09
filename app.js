@@ -2,6 +2,8 @@
   const C = window.WM_CONFIG;
   const api = window.WM_API;
   const $ = id => document.getElementById(id);
+  const I = window.WM_I18N || { lang: "ar", t: s => s, placeName: s => s, dir: s => s, apply() {}, toggle() {} };
+  const T = I.t, EN = I.lang === "en";
   const HOUR = 3600e3;
 
   // ---------- الخريطة ----------
@@ -21,7 +23,7 @@
         // أسماء المناطق بالعربي (إذا موجودة)، وإلا الاسم المحلي
         for (const l of style.layers) {
           if (l.layout && l.layout["text-field"] && !/shield|ref/i.test(l.id)) {
-            l.layout["text-field"] = ["coalesce", ["get", "name:ar"], ["get", "name"]];
+            l.layout["text-field"] = ["coalesce", ["get", EN ? "name:en" : "name:ar"], ["get", "name"]];
           }
         }
         L.maplibreGL({ style, attribution: ATTR }).addTo(map);
@@ -38,11 +40,11 @@
 
   // ---------- أدوات ----------
   function toast(msg, ms = 2600) {
-    const t = $("toast"); t.textContent = msg; t.hidden = false;
+    const t = $("toast"); t.textContent = T(msg); t.hidden = false;
     clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), ms);
   }
   // أرقام عربية، مع قواعد العدد والمعدود
-  const arNum = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+  const arNum = n => EN ? String(n) : String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
   function counted(n, one, two, few, many) {
     if (n === 1) return one;
     if (n === 2) return two;
@@ -51,6 +53,11 @@
   }
   function ago(iso) {
     const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+    if (EN) {
+      if (m < 1) return "now";
+      if (m < 60) return m + " min ago";
+      const hh = Math.round(m / 60); return hh + (hh === 1 ? " hour ago" : " hours ago");
+    }
     if (m < 1) return "الآن";
     if (m < 60) return "منذ " + counted(m, "دقيقة", "دقيقتين", "دقائق", "دقيقة");
     const h = Math.round(m / 60);
@@ -73,7 +80,7 @@
     if (age > C.HIDE_AFTER_HOURS) return null;
     return { s: "closed", faded: age > C.FADE_AFTER_HOURS, fresh: age < 0.5 };
   }
-  const LABEL = { closed: "🔴 مقطوعة", open: "🟢 مفتوحة" };
+  const LABEL = { closed: T("🔴 مقطوعة"), open: T("🟢 مفتوحة") };
   const ICON = { closed: "⛔", open: "✅" };
 
   function myVotes() { try { return JSON.parse(localStorage.getItem("wm_votes") || "{}"); } catch (e) { return {}; } }
@@ -81,19 +88,20 @@
 
   function popupHtml(r, st) {
     const mine = myVotes()[r.id];
-    const src = r.source === "news" ? "📰 من الأخبار" : r.source === "admin" ? "✔️ من فريق التطبيق" : "👥 من الناس";
-    const place = r.place || (nearestPlace(r.lat, r.lng) || [])[0] || "مكان على الخريطة";
+    const src = T(r.source === "news" ? "📰 من الأخبار" : r.source === "admin" ? "✔️ من فريق التطبيق" : "👥 من الناس");
+    const place = I.placeName(r.place || (nearestPlace(r.lat, r.lng) || [])[0]) || T("مكان على الخريطة");
     return `<div class="pop">
       <h3>${esc(place)}</h3>
       <div class="status ${st.s}">${LABEL[st.s]}</div>
+      ${r.direction ? `<div class="dir">↔️ ${esc(I.dir(r.direction))}</div>` : ""}
       ${r.note ? `<div>${esc(r.note)}</div>` : ""}
-      <div class="meta">بلاغات القطع: ${arNum(r.closed_count)} · بلاغات الفتح: ${arNum(r.open_count)} · آخر تحديث ${ago(r.last_activity)}<br>${src}</div>
+      <div class="meta">${T("بلاغات القطع")}: ${arNum(r.closed_count)} · ${T("بلاغات الفتح")}: ${arNum(r.open_count)} · ${T("آخر تحديث")} ${ago(r.last_activity)}<br>${src}</div>
       <div class="row">
-        <button class="btn red" data-vote="closed" data-id="${r.id}" ${mine === "closed" ? "disabled" : ""}>🔴 مقطوعة</button>
-        <button class="btn green" data-vote="open" data-id="${r.id}" ${mine === "open" ? "disabled" : ""}>🟢 مفتوحة</button>
+        <button class="btn red" data-vote="closed" data-id="${r.id}" ${mine === "closed" ? "disabled" : ""}>${LABEL.closed}</button>
+        <button class="btn green" data-vote="open" data-id="${r.id}" ${mine === "open" ? "disabled" : ""}>${LABEL.open}</button>
       </div>
-      <button class="btn share" data-share="${r.id}">📤 شارك عالواتساب</button>
-      <a class="alt" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}&travelmode=driving">🧭 دوّر على طريق بديل</a>
+      <button class="btn share" data-share="${r.id}">${T("📤 شارك عالواتساب")}</button>
+      <a class="alt" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}&travelmode=driving">${T("🧭 دوّر على طريق بديل")}</a>
     </div>`;
   }
 
@@ -104,6 +112,7 @@
     try { reports = await api.list(); }
     catch (e) { console.warn(e); toast("ما قدرنا نجيب آخر التحديثات، منرجع نجرب"); return; }
     render();
+    if (typeof checkMyRoute === "function") checkMyRoute();
   }
   let rendering = false;
   function render() {
@@ -132,11 +141,11 @@
     // الأحدث أولاً
     visible.sort((a, b) => new Date(b.r.last_activity) - new Date(a.r.last_activity));
     const ul = $("reportList");
-    if (!visible.length) { ul.innerHTML = `<li class="empty">لا يوجد قطع طرقات مبلَّغ عنه 👍</li>`; return; }
+    if (!visible.length) { ul.innerHTML = `<li class="empty">${T("لا يوجد قطع طرقات مبلَّغ عنه 👍")}</li>`; return; }
     ul.innerHTML = visible.map(({ r, st }) => {
-      const place = r.place || (nearestPlace(r.lat, r.lng) || [])[0] || "مكان على الخريطة";
+      const place = I.placeName(r.place || (nearestPlace(r.lat, r.lng) || [])[0]) || T("مكان على الخريطة");
       return `<li data-id="${r.id}"><div class="wm-marker ${st.s}" style="flex:none;width:30px;height:30px">${ICON[st.s]}</div>
-        <div><b>${esc(place)}</b><div class="meta">${LABEL[st.s]} · ${ago(r.last_activity)}</div></div></li>`;
+        <div><b>${esc(place)}</b><div class="meta">${LABEL[st.s]}${r.direction ? " · " + esc(I.dir(r.direction)) : ""} · ${ago(r.last_activity)}</div></div></li>`;
     }).join("");
   }
   $("reportList").addEventListener("click", e => {
@@ -165,7 +174,8 @@
   function shareText(r) {
     const st = statusOf(r) || { s: r.last_value === "open" ? "open" : "closed" };
     const place = r.place || (nearestPlace(r.lat, r.lng) || [])[0] || "طريق";
-    const what = st.s === "open" ? "🟢 " + place + " مفتوحة" : "🔴 " + place + " مقطوعة";
+    const what = (st.s === "open" ? "🟢 " + place + " مفتوحة" : "🔴 " + place + " مقطوعة") + (r.direction ? " " + r.direction : "");
+    if (EN) return `${st.s === "open" ? "🟢 " + I.placeName(place) + " is open" : "🔴 " + I.placeName(place) + " is closed"}${r.direction ? " (" + I.dir(r.direction) + ")" : ""} (${ago(r.last_activity)})\nSee all road closures in Lebanon live on "Ween Maktoua?":\n${APP_URL}`;
     return `${what} (${ago(r.last_activity)})\nشوف كل الطرقات المقطوعة بلبنان مباشرة على «وين مقطوعة؟»:\n${APP_URL}`;
   }
   document.addEventListener("click", async e => {
@@ -218,13 +228,14 @@
     const c = map.getCenter();
     const btn = $("submitReport"); btn.disabled = true;
     try {
-      const id = await api.report({ lat: c.lat, lng: c.lng, place: $("placeInput").value.trim(), note: $("noteInput").value.trim() });
+      const id = await api.report({ lat: c.lat, lng: c.lng, place: $("placeInput").value.trim(), note: $("noteInput").value.trim(), direction: $("dirInput").value });
       rememberVote(id, "closed");
-      $("noteInput").value = ""; delete $("placeInput").dataset.touched;
+      $("noteInput").value = ""; $("dirInput").value = ""; delete $("placeInput").dataset.touched;
       setReporting(false); toast("وصل البلاغ، شكراً إلك! 🙏");
       openPopupId = id; await refresh();
     } catch (e) {
-      toast(String(e.message).includes("rate_limited") ? "بعتت بلاغات كتير هالساعة، استنى شوي" : "ما وصل البلاغ، جرّب كمان مرة");
+      const m = String(e.message);
+      toast(m.includes("rate_limited") ? "بعتت بلاغات كتير هالساعة، استنى شوي" : m.includes("banned") ? "ما فيك تبلّغ من هالجهاز" : "ما وصل البلاغ، جرّب كمان مرة");
     } finally { btn.disabled = false; }
   };
 
@@ -259,7 +270,7 @@
   // ---------- الإشعارات ----------
   const NOTIFY_URL = (C.SUPABASE_URL || "").replace(/\/$/, "") + "/functions/v1/notify";
   const REGIONS = ["all", "بيروت", "جبل لبنان", "الشمال", "عكار", "البقاع", "بعلبك الهرمل", "الجنوب", "النبطية"];
-  const regionLabel = r => r === "all" ? "كل لبنان" : r;
+  const regionLabel = r => T(r === "all" ? "كل لبنان" : r);
   let savedRegions = [];
   try { savedRegions = JSON.parse(localStorage.getItem("wm_push_regions") || "[]"); } catch (e) {}
   function renderRegions() {
@@ -279,8 +290,39 @@
     const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
     return Uint8Array.from(raw, c => c.charCodeAt(0));
   }
+  // طرقي: أماكن محددة (بتتخزن على الجهاز وبتنبعت مع الاشتراك)
+  let myPlaces = [];
+  try { myPlaces = JSON.parse(localStorage.getItem("wm_my_places") || "[]"); } catch (e) {}
+  function renderMyPlaces() {
+    $("myPlaces").innerHTML = myPlaces.map((p, i) => `<label class="on">${esc(I.placeName(p[0]))}<button class="chip-x" data-rm="${i}" aria-label="${T("شيل")}">✕</button></label>`).join("");
+  }
+  $("addMyPlace").onclick = () => {
+    const q = $("myPlaceInput").value.trim(); if (!q) return;
+    const p = WM_PLACES.find(p => p[0] === q || p[4].includes(q)) || WM_PLACES.find(p => p[0].includes(q));
+    if (!p) return toast("ما لقينا هالمنطقة");
+    if (myPlaces.length >= 5) return toast("فيك تزيد لحد ٥ أماكن");
+    if (!myPlaces.some(x => x[0] === p[0])) myPlaces.push([p[0], p[1], p[2]]);
+    $("myPlaceInput").value = ""; renderMyPlaces();
+  };
+  $("myPlaces").addEventListener("click", e => {
+    const b = e.target.closest("button[data-rm]"); if (!b) return;
+    e.preventDefault(); myPlaces.splice(+b.dataset.rm, 1); renderMyPlaces();
+  });
+  function saveMyPlaces() { try { localStorage.setItem("wm_my_places", JSON.stringify(myPlaces)); } catch (e) {} }
+  // تنبيه صغير إذا في قطع على طرقي (مرة وحدة لكل نقطة)
+  function checkMyRoute() {
+    if (!myPlaces.length) return;
+    let seen = []; try { seen = JSON.parse(sessionStorage.getItem("wm_route_seen") || "[]"); } catch (e) {}
+    for (const r of reports) {
+      const st = statusOf(r); if (!st || st.s !== "closed" || seen.includes(r.id)) continue;
+      const hit = myPlaces.find(p => Math.hypot((p[1] - r.lat) * 111, (p[2] - r.lng) * 92) < 3);
+      if (hit) { seen.push(r.id); toast(T("⚠️ في قطع على طريقك: ") + I.placeName(r.place || hit[0]), 5000); break; }
+    }
+    try { sessionStorage.setItem("wm_route_seen", JSON.stringify(seen)); } catch (e) {}
+  }
+
   $("notifyBtn").onclick = async () => {
-    renderRegions();
+    renderRegions(); renderMyPlaces();
     $("notifyNote").textContent = "";
     if (!pushSupported) {
       $("notifyNote").textContent = isIOS && !isStandalone
@@ -296,8 +338,10 @@
   $("closeNotify").onclick = () => ($("notifySheet").hidden = true);
   $("notifySave").onclick = async () => {
     if (!pushSupported) return;
-    const regions = [...$("regionList").querySelectorAll("input:checked")].map(b => b.value);
+    const regions = [...$("regionList").querySelectorAll("input:checked")].map(b => b.value)
+      .concat(myPlaces.map(p => `pt:${p[1]},${p[2]}:${p[0]}`));
     if (!regions.length) return toast("انتقِ منطقة واحدة على الأقل");
+    saveMyPlaces();
     const btn = $("notifySave"); btn.disabled = true;
     try {
       const perm = await Notification.requestPermission();
@@ -332,13 +376,12 @@
   function renderAd() {
     const bar = $("adBar"); const ad = C.AD || {};
     if (ad.active && (ad.text || ad.image)) {
-      const inner = `${ad.image ? `<img src="${esc(ad.image)}" alt="${esc(ad.text)}">` : ""}${ad.text && !ad.image ? esc(ad.text) : ""}<span class="ad-tag">إعلان</span>`;
+      const inner = `${ad.image ? `<img src="${esc(ad.image)}" alt="${esc(ad.text)}">` : ""}${ad.text && !ad.image ? esc(ad.text) : ""}<span class="ad-tag">${T("إعلان")}</span>`;
       bar.innerHTML = ad.link ? `<a href="${esc(ad.link)}" target="_blank" rel="noopener sponsored" id="adLink">${inner}</a>` : `<span>${inner}</span>`;
       api.event("ad_view");
       const a = $("adLink"); if (a) a.addEventListener("click", () => api.event("ad_click"));
     } else {
-      const wa = C.ADS_WHATSAPP ? `https://wa.me/${C.ADS_WHATSAPP}?text=${encodeURIComponent("مرحبا، بدي أعلن على وين مقطوعة؟")}` : "";
-      bar.innerHTML = wa ? `<a href="${wa}" target="_blank" rel="noopener">📣 إعلانك هون، تواصل معنا</a>` : `<span>📣 إعلانك هون</span>`;
+      bar.innerHTML = `<a href="advertise.html${EN ? "?lang=en" : ""}">${T("📣 إعلانك هون، تواصل معنا")}</a>`;
     }
   }
   renderAd();
@@ -352,7 +395,8 @@
       else { a.classList.add("soon"); a.addEventListener("click", e => { e.preventDefault(); toast("الصفحة قريباً 👍"); }); }
     });
     const items = [["facebook", "فيسبوك"], ["instagram", "إنستغرام"], ["telegram", "تلغرام"]].filter(([k]) => S[k]);
-    $("socialLinks").innerHTML = items.length ? "تابعنا: " + items.map(([k, l]) => `<a href="${esc(S[k])}" target="_blank" rel="noopener">${l}</a>`).join("") : "";
+    $("socialLinks").innerHTML = (items.length ? T("تابعنا: ") + items.map(([k, l]) => `<a href="${esc(S[k])}" target="_blank" rel="noopener">${T(l)}</a>`).join("") : "")
+      + `<div class="news-link"><a href="news.html">${T("📰 آخر أخبار الطرقات")}</a> · <a href="advertise.html">${EN ? "Advertise" : "أعلن معنا"}</a></div>`;
   })();
 
   // ---------- الإحصاءات (زيارة) ----------
@@ -368,6 +412,9 @@
     api.event("visit", region);
   })();
 
+  I.apply();
+  $("langBtn").textContent = EN ? "ع" : "EN";
+  $("langBtn").onclick = () => I.toggle();
   refresh();
   setInterval(refresh, (C.REFRESH_SECONDS || 30) * 1000);
   setInterval(render, 60 * 1000); // لتحديث "من قديش" والبهتان

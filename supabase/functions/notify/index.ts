@@ -47,8 +47,8 @@ const TG_CHAT = Deno.env.get("TELEGRAM_CHANNEL") || "@ween_wamdah_ca";
 const FB_TOKEN = Deno.env.get("FB_PAGE_TOKEN") || "";
 const FB_PAGE = Deno.env.get("FB_PAGE_ID") || "";
 
-function postText(kind: "closed" | "open", place: string, gov: string) {
-  const head = kind === "closed" ? `🔴 مقطوعة: ${place}` : `🟢 انفتحت: ${place}`;
+function postText(kind: "closed" | "open", place: string, gov: string, dir?: string | null) {
+  const head = (kind === "closed" ? `🔴 مقطوعة: ${place}` : `🟢 انفتحت: ${place}`) + (dir ? ` (${dir})` : "");
   return `${head}\n📍 ${gov}\n\n🗺️ الخريطة المباشرة: ${APP}\n⚡ Developed by Wamdah: https://wamdah.ca`;
 }
 async function postSocial(text: string) {
@@ -72,8 +72,8 @@ async function postSocial(text: string) {
 async function socialRound() {
   if (!TG_TOKEN && !(FB_TOKEN && FB_PAGE)) return { social: "off" };
   const since = new Date(Date.now() - 15 * 60e3).toISOString();
-  const closed = await sb(`live_reports?select=id,lat,lng,place,last_value,created_at&created_at=gt.${since}&last_value=eq.closed`) || [];
-  const opened = await sb(`live_reports?select=id,lat,lng,place,last_value,last_activity&last_activity=gt.${since}&last_value=eq.open`) || [];
+  const closed = await sb(`live_reports?select=id,lat,lng,place,direction,last_value,created_at&created_at=gt.${since}&last_value=eq.closed`) || [];
+  const opened = await sb(`live_reports?select=id,lat,lng,place,direction,last_value,last_activity&last_activity=gt.${since}&last_value=eq.open`) || [];
   const items = [...closed.map((r: any) => ({ key: "c-" + r.id, kind: "closed" as const, r })), ...opened.map((r: any) => ({ key: "o-" + r.id, kind: "open" as const, r }))];
   if (!items.length) return { social: 0 };
   const done = await sb(`social_sent?select=key&key=in.(${items.map(i => `"${i.key}"`).join(",")})`) || [];
@@ -82,7 +82,7 @@ async function socialRound() {
   for (const it of items) {
     if (doneSet.has(it.key)) continue;
     await sb("social_sent", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify({ key: it.key }) });
-    res.push(...await postSocial(postText(it.kind, it.r.place || "طريق", govOf(it.r.lat, it.r.lng))));
+    res.push(...await postSocial(postText(it.kind, it.r.place || "طريق", govOf(it.r.lat, it.r.lng), it.r.direction)));
     posted++;
   }
   return { social: posted, res };
@@ -111,7 +111,7 @@ Deno.serve(async (req) => {
 
     // قطع جديد بآخر 15 دقيقة، لسّا مقطوع، وما انبعتلو إشعار
     const since = new Date(Date.now() - 15 * 60e3).toISOString();
-    const fresh = await sb(`live_reports?select=id,lat,lng,place,last_value,created_at&created_at=gt.${since}&last_value=eq.closed`);
+    const fresh = await sb(`live_reports?select=id,lat,lng,place,direction,last_value,created_at&created_at=gt.${since}&last_value=eq.closed`);
     if (!fresh?.length) return new Response(JSON.stringify({ ok: true, sent: 0, ...social }), { headers: cors });
     const done = await sb(`push_sent?select=report_id&report_id=in.(${fresh.map((r: any) => r.id).join(",")})`);
     const doneSet = new Set((done || []).map((d: any) => d.report_id));
@@ -124,12 +124,17 @@ Deno.serve(async (req) => {
       await sb("push_sent", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify({ report_id: r.id }) });
       const gov = govOf(r.lat, r.lng);
       const payload = JSON.stringify({
-        title: "🔴 " + (r.place || "طريق") + " مقطوعة",
+        title: "🔴 " + (r.place || "طريق") + " مقطوعة" + (r.direction ? " " + r.direction : ""),
         body: gov + " · افتح الخريطة لتشوف التفاصيل",
         url: APP, tag: "r-" + r.id,
       });
       for (const s of subs || []) {
-        if (!s.regions.includes("all") && !s.regions.includes(gov)) continue;
+        const near = s.regions.some((x: string) => {
+          if (!x.startsWith("pt:")) return false;
+          const [la, ln] = x.slice(3).split(":")[0].split(",").map(Number);
+          return Math.hypot((la - r.lat) * 111, (ln - r.lng) * 92) < 3;
+        });
+        if (!near && !s.regions.includes("all") && !s.regions.includes(gov)) continue;
         try {
           await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 3600 });
           sent++;

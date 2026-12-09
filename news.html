@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>آخر أخبار الطرقات بلبنان – وين مقطوعة؟</title>
+  <meta name="description" content="آخر أخبار الطرقات بلبنان: الطرقات المقطوعة ويلي انفتحت خلال آخر ٤٨ ساعة، بتتحدث كل دقيقة من الناس والأخبار.">
+  <meta property="og:title" content="آخر أخبار الطرقات بلبنان – وين مقطوعة؟">
+  <meta property="og:description" content="الطرقات المقطوعة ويلي انفتحت بلبنان، مباشرة.">
+  <meta property="og:image" content="https://ween.wamdah.ca/icons/og-image.jpg">
+  <meta property="og:url" content="https://ween.wamdah.ca/news.html">
+  <link rel="canonical" href="https://ween.wamdah.ca/news.html">
+  <meta name="theme-color" content="#141C30">
+  <link rel="icon" href="icons/logo-mark.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="page.css?v=1">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./"><img src="icons/logo-mark.png" alt=""><b>وين مقطوعة؟</b></a>
+    <div class="acts">
+      <button id="langBtn" class="chip">EN</button>
+      <a class="chip red" href="./">🗺️ الخريطة</a>
+    </div>
+  </header>
+  <main>
+    <h1>آخر أخبار الطرقات</h1>
+    <p class="sub">الطرقات المقطوعة ويلي انفتحت بلبنان خلال آخر ٤٨ ساعة. بتتحدث كل دقيقة.</p>
+    <div class="filters" id="filters"></div>
+    <div class="card"><ul class="news" id="news"><li class="empty">عم نحمّل…</li></ul></div>
+  </main>
+  <footer>
+    <div class="links"><a href="./">🗺️ الخريطة المباشرة</a><a href="advertise.html">📣 أعلن معنا</a></div>
+    <a class="dev" href="https://wamdah.ca" target="_blank" rel="noopener"><img src="icons/wamdah.png" alt="">Developed by <b>wamdah.ca</b></a>
+  </footer>
+
+  <script src="config.js?v=1"></script>
+  <script src="places.js?v=1"></script>
+  <script src="data.js?v=1"></script>
+  <script src="i18n.js?v=1"></script>
+  <script>
+  (function () {
+    const I = WM_I18N, EN = I.lang === "en", T = I.t, api = window.WM_API;
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const arNum = n => EN ? String(n) : String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+    function counted(n, one, two, few, many) {
+      if (n === 1) return one; if (n === 2) return two;
+      return `${arNum(n)} ${n >= 3 && n <= 10 ? few : many}`;
+    }
+    function ago(iso) {
+      const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+      if (EN) { if (m < 1) return "now"; if (m < 60) return m + " min ago"; const h = Math.round(m / 60); return h + (h === 1 ? " hour ago" : " hours ago"); }
+      if (m < 1) return "الآن";
+      if (m < 60) return "منذ " + counted(m, "دقيقة", "دقيقتين", "دقائق", "دقيقة");
+      return "منذ " + counted(Math.round(m / 60), "ساعة", "ساعتين", "ساعات", "ساعة");
+    }
+    function nearest(lat, lng) {
+      let best = null, bd = Infinity;
+      for (const p of WM_PLACES) { const d = Math.hypot((p[1] - lat) * 111, (p[2] - lng) * 92); if (d < bd) { bd = d; best = p; } }
+      return best;
+    }
+    const GOVS = ["all", "بيروت", "جبل لبنان", "الشمال", "عكار", "البقاع", "بعلبك الهرمل", "الجنوب", "النبطية"];
+    let items = [], gov = "all";
+
+    if (EN) {
+      document.title = "Latest road news in Lebanon – Ween Maktoua?";
+      document.querySelector("h1").textContent = "Latest road news";
+      document.querySelector(".sub").textContent = "Roads closed and reopened in Lebanon in the last 48 hours. Updated every minute.";
+      document.querySelector(".acts .red").textContent = "🗺️ Map";
+      document.querySelector(".brand b").textContent = "Ween Maktoua?";
+      document.querySelector("footer .links").innerHTML = '<a href="./">🗺️ Live map</a><a href="advertise.html">📣 Advertise</a>';
+      document.documentElement.lang = "en"; document.documentElement.dir = "ltr";
+    }
+    $("langBtn").textContent = EN ? "ع" : "EN";
+    $("langBtn").onclick = () => I.toggle();
+
+    function renderFilters() {
+      $("filters").innerHTML = GOVS.map(g => `<button class="chip ${g === gov ? "on" : ""}" data-g="${g}">${T(g === "all" ? "كل لبنان" : g)}</button>`).join("");
+    }
+    $("filters").addEventListener("click", e => { const b = e.target.closest("button[data-g]"); if (!b) return; gov = b.dataset.g; renderFilters(); render(); });
+
+    function render() {
+      const list = items.filter(x => gov === "all" || x.gov === gov);
+      if (!list.length) { $("news").innerHTML = `<li class="empty">${EN ? "No road news in the last 48 hours 👍" : "ما في أخبار طرقات بآخر ٤٨ ساعة 👍"}</li>`; return; }
+      $("news").innerHTML = list.map(r => {
+        const open = r.last_value === "open";
+        const place = I.placeName(r.place || (r.np || [])[0]) || T("طريق");
+        const head = EN ? `${place} ${open ? "reopened" : "closed"}` : `${open ? "انفتحت" : "انقطعت"} ${place}`;
+        const dir = r.direction ? ` (${esc(I.dir(r.direction))})` : "";
+        const src = T(r.source === "news" ? "📰 من الأخبار" : r.source === "admin" ? "✔️ من فريق التطبيق" : "👥 من الناس");
+        return `<li><span class="dot ${open ? "open" : "closed"}"></span><div><b>${esc(head)}</b>${dir}
+          <div class="meta">📍 ${esc(T(r.gov))} · ${ago(r.last_activity)} · ${src}</div></div></li>`;
+      }).join("");
+    }
+    async function load() {
+      try {
+        const rows = await api.news();
+        items = rows.map(r => { const np = nearest(r.lat, r.lng); return { ...r, np, gov: np ? np[3] : "" }; });
+        render();
+      } catch (e) {
+        $("news").innerHTML = `<li class="empty">${EN ? "Couldn't load, retrying…" : "ما قدرنا نحمّل، منرجع نجرب…"}</li>`;
+      }
+    }
+    renderFilters(); load(); setInterval(load, 60000);
+  })();
+  </script>
+</body>
+</html>

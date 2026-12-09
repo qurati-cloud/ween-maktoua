@@ -44,7 +44,7 @@
     const open = votes.filter(v => v.value === "open").length;
     const last = votes.slice().sort((a, b) => b.t - a.t)[0];
     return {
-      id: r.id, lat: r.lat, lng: r.lng, place: r.place, note: r.note, source: r.source,
+      id: r.id, lat: r.lat, lng: r.lng, place: r.place, note: r.note, source: r.source, direction: r.direction,
       created_at: new Date(r.created).toISOString(),
       closed_count: closed, open_count: open,
       last_value: last ? last.value : "closed",
@@ -56,19 +56,23 @@
     online,
     deviceId,
 
+    async news() {
+      if (online) return rest("road_news?select=*&order=last_activity.desc&limit=200");
+      return loadLocal().map(summarize);
+    },
     async list() {
       if (online) return rest("live_reports?select=*&order=last_activity.desc");
       const cutoff = Date.now() - 12 * 3600e3;
       return loadLocal().filter(r => r.created > cutoff).map(summarize);
     },
 
-    async report({ lat, lng, place, note }) {
-      if (online) return rpc("create_report", { p_lat: lat, p_lng: lng, p_place: place || "", p_note: note || "", p_device: deviceId() });
+    async report({ lat, lng, place, note, direction }) {
+      if (online) return rpc("create_report", { p_lat: lat, p_lng: lng, p_place: place || "", p_note: note || "", p_device: deviceId(), p_direction: direction || null });
       const list = loadLocal();
       const near = list.find(r => Date.now() - r.created < 6 * 3600e3 && Math.abs(r.lat - lat) < 0.003 && Math.abs(r.lng - lng) < 0.0035);
       if (near) { near.votes[deviceId()] = { value: "closed", t: Date.now() }; saveLocal(list); return near.id; }
       const id = "l" + Date.now();
-      list.push({ id, lat, lng, place, note, source: "user", created: Date.now(), votes: { [deviceId()]: { value: "closed", t: Date.now() } } });
+      list.push({ id, lat, lng, place, note, direction, source: "user", created: Date.now(), votes: { [deviceId()]: { value: "closed", t: Date.now() } } });
       saveLocal(list);
       return id;
     },
@@ -87,13 +91,16 @@
 
     savePush: (endpoint, p256dh, auth, regions) => rpc("save_push", { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth, p_regions: regions }),
     deletePush: endpoint => rpc("delete_push", { p_endpoint: endpoint }),
+    publicStats: () => rpc("public_stats", {}),
 
     // ---------- الأدمن ----------
     admin: {
       stats: s => rpc("admin_stats", { p_secret: s }),
       reports: s => rpc("admin_reports", { p_secret: s }),
       setHidden: (s, id, hidden) => rpc("admin_set_hidden", { p_secret: s, p_report: id, p_hidden: hidden }),
-      add: (s, lat, lng, place) => rpc("admin_add_report", { p_secret: s, p_lat: lat, p_lng: lng, p_place: place })
+      add: (s, lat, lng, place) => rpc("admin_add_report", { p_secret: s, p_lat: lat, p_lng: lng, p_place: place }),
+      ban: (s, device, ban = true) => rpc("admin_ban", { p_secret: s, p_device: device, p_ban: ban }),
+      banned: s => rpc("admin_banned", { p_secret: s })
     }
   };
 
