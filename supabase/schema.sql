@@ -20,7 +20,7 @@ create table if not exists reports (
   created_at  timestamptz not null default now()
 );
 create index if not exists reports_created_idx on reports (created_at desc);
-create unique index if not exists reports_source_ref_idx on reports (source_ref) where source_ref is not null;
+create unique index if not exists reports_source_ref_idx on reports (source_ref);
 
 create table if not exists votes (
   report_id   uuid not null references reports(id) on delete cascade,

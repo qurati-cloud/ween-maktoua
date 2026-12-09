@@ -12,7 +12,7 @@ jobs:
     env:
       HAS_CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: ما في مفتاح Cloudflare بعد
         if: env.HAS_CF != 'true'
         run: echo "زيد CLOUDFLARE_API_TOKEN و CLOUDFLARE_ACCOUNT_ID بالـ Secrets لينتشر الجامع."

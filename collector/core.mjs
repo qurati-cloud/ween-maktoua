@@ -121,6 +121,39 @@ function makeSb(url, key) {
   };
 }
 
+async function save(sb, it, place, kind) {
+  const when = it.date.toISOString();
+  // في نقطة لنفس المكان؟ منزيد صوت "الأخبار" عليها بدل نقطة جديدة
+  const existing = await sb(`live_reports?select=id&place=eq.${encodeURIComponent(place[0])}&order=last_activity.desc&limit=1`);
+  if (kind === "closed") {
+    if (existing && existing.length) {
+      await sb("votes?on_conflict=report_id,device_id", {
+        method: "POST", headers: { Prefer: "resolution=ignore-duplicates" },
+        body: JSON.stringify({ report_id: existing[0].id, device_id: "news-bot-0001", value: "closed", created_at: when })
+      });
+      return "confirmed";
+    }
+    const ref = (await sha1(it.id + "|" + place[0])) + " " + it.from;
+    const seen = await sb(`reports?select=id&source_ref=eq.${encodeURIComponent(ref)}&limit=1`);
+    if (seen && seen.length) return null; // نفس الخبر انحفظ قبل (والنقطة يمكن انشالت أو خلص وقتها)
+    await sb("reports", {
+      method: "POST", headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({ lat: place[1], lng: place[2], place: place[0], source: "news", source_ref: ref, created_at: when })
+    });
+    return "added";
+  }
+  if (existing && existing.length) {
+    // "انفتح" بس على نقطة إلها نفس اسم المكان. وقت الصوت = وقت الخبر،
+    // فإذا الناس قالوا "مقطوع" بعد الخبر، كلمتهم بتغلب.
+    await sb("votes?on_conflict=report_id,device_id", {
+      method: "POST", headers: { Prefer: "resolution=merge-duplicates" },
+      body: JSON.stringify({ report_id: existing[0].id, device_id: "news-bot-0001", value: "open", created_at: when })
+    });
+    return "opened";
+  }
+  return null;
+}
+
 // تشغيلة وحدة: بتقرا كل المصادر وبتكتب عالخريطة
 // slice: [رقم, عدد] لتقسيم المصادر على تشغيلات متتالية (Cloudflare: كل دقيقة جزء)
 export async function collect({ sources, supabaseUrl, serviceKey, dry = false, log = console.log, maxAgeHours = MAX_AGE_H, slice = null }) {
@@ -145,33 +178,10 @@ export async function collect({ sources, supabaseUrl, serviceKey, dry = false, l
     for (const { place, kind } of extract(it.text)) {
       log(kind + " " + place[0] + " ← " + it.from);
       if (dry) continue;
-      const when = it.date.toISOString();
-      // في نقطة لنفس المكان؟ منزيد صوت "الأخبار" عليها بدل نقطة جديدة
-      const existing = await sb(`live_reports?select=id&place=eq.${encodeURIComponent(place[0])}&order=last_activity.desc&limit=1`);
-      if (kind === "closed") {
-        if (existing && existing.length) {
-          await sb("votes?on_conflict=report_id,device_id", {
-            method: "POST", headers: { Prefer: "resolution=ignore-duplicates" },
-            body: JSON.stringify({ report_id: existing[0].id, device_id: "news-bot-0001", value: "closed", created_at: when })
-          });
-          confirmed++;
-        } else {
-          const ref = (await sha1(it.id + "|" + place[0])) + " " + it.from;
-          const rows = await sb("reports?on_conflict=source_ref", {
-            method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
-            body: JSON.stringify({ lat: place[1], lng: place[2], place: place[0], source: "news", source_ref: ref, created_at: when })
-          });
-          if (rows && rows.length) added++;
-        }
-      } else if (existing && existing.length) {
-        // "انفتح" بس على نقطة إلها نفس اسم المكان. وقت الصوت = وقت الخبر،
-        // فإذا الناس قالوا "مقطوع" بعد الخبر، كلمتهم بتغلب.
-        await sb("votes?on_conflict=report_id,device_id", {
-          method: "POST", headers: { Prefer: "resolution=merge-duplicates" },
-          body: JSON.stringify({ report_id: existing[0].id, device_id: "news-bot-0001", value: "open", created_at: when })
-        });
-        opened++;
-      }
+      try {
+        const r = await save(sb, it, place, kind);
+        if (r === "added") added++; else if (r === "confirmed") confirmed++; else if (r === "opened") opened++;
+      } catch (e) { log("خطأ بالحفظ (" + place[0] + "): " + e.message); }
     }
   }
   const summary = { items: items.length, added, confirmed, opened };
