@@ -39,6 +39,7 @@
     </div>
     <div class="top-actions">
       <button id="installBtn" class="chip install" hidden>⬇️ ثبّت التطبيق</button>
+      <button id="notifyBtn" class="chip" title="الإشعارات">🔔</button>
       <button id="listBtn" class="chip">☰ اللائحة</button>
     </div>
   </header>
@@ -82,6 +83,21 @@
     </div>
     <ul id="reportList"></ul>
   </aside>
+
+  <!-- الإشعارات -->
+  <div id="notifySheet" class="sheet" hidden>
+    <div class="sheet-head">
+      <h2>🔔 نبّهني عن قطع الطرقات</h2>
+      <button id="closeNotify" class="x" aria-label="سكّر">✕</button>
+    </div>
+    <p class="hint">نقّي المناطق يلي بدك إشعار عنها، وبيوصلك إشعار أول ما ينقطع طريق فيها، حتى لو التطبيق مسكّر.</p>
+    <div id="regionList" class="regions"></div>
+    <p id="notifyNote" class="hint"></p>
+    <div class="row">
+      <button id="notifyOff" class="btn ghost" hidden>وقّف الإشعارات</button>
+      <button id="notifySave" class="btn red">فعّل الإشعارات</button>
+    </div>
+  </div>
 
   <!-- شرح التثبيت عالآيفون -->
   <div id="iosSheet" class="sheet" hidden>

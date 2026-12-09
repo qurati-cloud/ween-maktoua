@@ -85,6 +85,9 @@
       try { await rpc("log_event", { p_kind: kind, p_device: deviceId(), p_region: region || null }); } catch (e) {}
     },
 
+    savePush: (endpoint, p256dh, auth, regions) => rpc("save_push", { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth, p_regions: regions }),
+    deletePush: endpoint => rpc("delete_push", { p_endpoint: endpoint }),
+
     // ---------- الأدمن ----------
     admin: {
       stats: s => rpc("admin_stats", { p_secret: s }),

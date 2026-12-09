@@ -252,6 +252,78 @@
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
+  // ---------- الإشعارات ----------
+  const NOTIFY_URL = (C.SUPABASE_URL || "").replace(/\/$/, "") + "/functions/v1/notify";
+  const REGIONS = ["all", "بيروت", "جبل لبنان", "الشمال", "عكار", "البقاع", "بعلبك الهرمل", "الجنوب", "النبطية"];
+  const regionLabel = r => r === "all" ? "كل لبنان" : r;
+  let savedRegions = [];
+  try { savedRegions = JSON.parse(localStorage.getItem("wm_push_regions") || "[]"); } catch (e) {}
+  function renderRegions() {
+    const sel = savedRegions.length ? savedRegions : ["all"];
+    $("regionList").innerHTML = REGIONS.map(r => `<label class="${sel.includes(r) ? "on" : ""}"><input type="checkbox" value="${r}" ${sel.includes(r) ? "checked" : ""}>${regionLabel(r)}</label>`).join("");
+  }
+  $("regionList").addEventListener("change", e => {
+    const cb = e.target; if (!cb.matches("input")) return;
+    const boxes = [...$("regionList").querySelectorAll("input")];
+    if (cb.value === "all" && cb.checked) boxes.forEach(b => { if (b.value !== "all") b.checked = false; });
+    if (cb.value !== "all" && cb.checked) boxes.find(b => b.value === "all").checked = false;
+    boxes.forEach(b => b.parentElement.classList.toggle("on", b.checked));
+  });
+  const pushSupported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  function b64ToBytes(b64) {
+    const pad = "=".repeat((4 - b64.length % 4) % 4);
+    const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+    return Uint8Array.from(raw, c => c.charCodeAt(0));
+  }
+  $("notifyBtn").onclick = async () => {
+    renderRegions();
+    $("notifyNote").textContent = "";
+    if (!pushSupported) {
+      $("notifyNote").textContent = isIOS && !isStandalone
+        ? "عالآيفون: ثبّت التطبيق عالشاشة الرئيسية أول (زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية»)، وافتحه من هونيك، وبعدين فعّل الإشعارات."
+        : "هالمتصفح ما بيدعم الإشعارات. جرّب Chrome.";
+    }
+    const reg = pushSupported && await navigator.serviceWorker.ready.catch(() => null);
+    const sub = reg && await reg.pushManager.getSubscription();
+    $("notifyOff").hidden = !sub;
+    $("notifySave").textContent = sub ? "احفظ المناطق" : "فعّل الإشعارات";
+    $("notifySheet").hidden = false;
+  };
+  $("closeNotify").onclick = () => ($("notifySheet").hidden = true);
+  $("notifySave").onclick = async () => {
+    if (!pushSupported) return;
+    const regions = [...$("regionList").querySelectorAll("input:checked")].map(b => b.value);
+    if (!regions.length) return toast("نقّي منطقة وحدة على الأقل");
+    const btn = $("notifySave"); btn.disabled = true;
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") throw new Error("perm");
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        const { publicKey } = await fetch(NOTIFY_URL + "?key=1").then(r => r.json());
+        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(publicKey) });
+      }
+      const j = sub.toJSON();
+      await api.savePush(j.endpoint, j.keys.p256dh, j.keys.auth, regions);
+      savedRegions = regions;
+      try { localStorage.setItem("wm_push_regions", JSON.stringify(regions)); } catch (e) {}
+      $("notifySheet").hidden = true;
+      toast("تمام! بيوصلك إشعار أول ما ينقطع طريق 🔔");
+    } catch (e) {
+      toast(String(e.message) === "perm" ? "لازم تسمح بالإشعارات من إعدادات المتصفح" : "ما زبط تفعيل الإشعارات، جرّب كمان مرة");
+    } finally { btn.disabled = false; }
+  };
+  $("notifyOff").onclick = async () => {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (sub) { await api.deletePush(sub.endpoint).catch(() => {}); await sub.unsubscribe(); }
+    try { localStorage.removeItem("wm_push_regions"); } catch (e) {}
+    savedRegions = [];
+    $("notifySheet").hidden = true;
+    toast("وقّفنا الإشعارات");
+  };
+
   // ---------- الإعلان ----------
   function renderAd() {
     const bar = $("adBar"); const ad = C.AD || {};

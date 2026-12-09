@@ -1,5 +1,5 @@
 // Service worker: بيخلي التطبيق يفتح بسرعة ويتثبت. الداتا دايماً من الإنترنت.
-const CACHE = "wm-v5";
+const CACHE = "wm-v6";
 const SHELL = ["./", "manifest.webmanifest", "icons/logo-mark.png", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -20,4 +20,22 @@ self.addEventListener("fetch", e => {
       return res;
     }).catch(() => caches.match(e.request))
   );
+});
+
+// الإشعارات
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { title: "وين مقطوعة؟", body: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || "وين مقطوعة؟", {
+    body: d.body || "", icon: "icons/icon-192.png", badge: "icons/icon-192.png",
+    tag: d.tag, dir: "rtl", lang: "ar", data: { url: d.url || "./" }
+  }));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || "./";
+  e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+    for (const c of list) if (c.url.startsWith(self.registration.scope)) return c.focus();
+    return clients.openWindow(url);
+  }));
 });

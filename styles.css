@@ -152,3 +152,9 @@ body.has-banner .search { top: 104px; }
 /* اسم مصدر الخريطة: نص صغير باهت، بلا علامة © وبلا روابط */
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(255,255,255,.55) !important; color: #9CA3AF !important; pointer-events: none; padding: 0 4px !important; }
 .leaflet-control-attribution a { pointer-events: none; color: inherit !important; text-decoration: none !important; }
+
+/* الإشعارات */
+.regions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.regions label { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; font-weight: 600; font-size: 14px; cursor: pointer; }
+.regions input { width: auto; margin: 0; display: inline; }
+.regions label.on { background: #FDECEC; border-color: var(--red); }
