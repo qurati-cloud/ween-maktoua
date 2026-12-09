@@ -41,6 +41,53 @@ function govOf(lat: number, lng: number) {
   return best[0];
 }
 
+// ---------- النشر عالتلغرام والفيسبوك ----------
+const TG_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
+const TG_CHAT = Deno.env.get("TELEGRAM_CHANNEL") || "@ween_wamdah_ca";
+const FB_TOKEN = Deno.env.get("FB_PAGE_TOKEN") || "";
+const FB_PAGE = Deno.env.get("FB_PAGE_ID") || "";
+
+function postText(kind: "closed" | "open", place: string, gov: string) {
+  const head = kind === "closed" ? `🔴 مقطوعة: ${place}` : `🟢 انفتحت: ${place}`;
+  return `${head}\n📍 ${gov}\n\n🗺️ الخريطة المباشرة: ${APP}\n⚡ Developed by Wamdah: https://wamdah.ca`;
+}
+async function postSocial(text: string) {
+  const out: string[] = [];
+  if (TG_TOKEN) {
+    const r = await fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: TG_CHAT, text, disable_web_page_preview: false }),
+    });
+    out.push("tg:" + r.status);
+  }
+  if (FB_TOKEN && FB_PAGE) {
+    const r = await fetch(`https://graph.facebook.com/v21.0/${FB_PAGE}/feed`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text, link: APP, access_token: FB_TOKEN }),
+    });
+    out.push("fb:" + r.status);
+  }
+  return out;
+}
+async function socialRound() {
+  if (!TG_TOKEN && !(FB_TOKEN && FB_PAGE)) return { social: "off" };
+  const since = new Date(Date.now() - 15 * 60e3).toISOString();
+  const closed = await sb(`live_reports?select=id,lat,lng,place,last_value,created_at&created_at=gt.${since}&last_value=eq.closed`) || [];
+  const opened = await sb(`live_reports?select=id,lat,lng,place,last_value,last_activity&last_activity=gt.${since}&last_value=eq.open`) || [];
+  const items = [...closed.map((r: any) => ({ key: "c-" + r.id, kind: "closed" as const, r })), ...opened.map((r: any) => ({ key: "o-" + r.id, kind: "open" as const, r }))];
+  if (!items.length) return { social: 0 };
+  const done = await sb(`social_sent?select=key&key=in.(${items.map(i => `"${i.key}"`).join(",")})`) || [];
+  const doneSet = new Set(done.map((d: any) => d.key));
+  let posted = 0; const res: string[] = [];
+  for (const it of items) {
+    if (doneSet.has(it.key)) continue;
+    await sb("social_sent", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify({ key: it.key }) });
+    res.push(...await postSocial(postText(it.kind, it.r.place || "طريق", govOf(it.r.lat, it.r.lng))));
+    posted++;
+  }
+  return { social: posted, res };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
@@ -50,15 +97,17 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ publicKey: keys.publicKey }), { headers: { ...cors, "content-type": "application/json" } });
     }
     webpush.setVapidDetails("mailto:noreply@wamdah.ca", keys.publicKey, keys.privateKey);
+    let social: any = {};
+    try { social = await socialRound(); } catch (e) { social = { error: String(e) }; }
 
     // قطع جديد بآخر 15 دقيقة، لسّا مقطوع، وما انبعتلو إشعار
     const since = new Date(Date.now() - 15 * 60e3).toISOString();
     const fresh = await sb(`live_reports?select=id,lat,lng,place,last_value,created_at&created_at=gt.${since}&last_value=eq.closed`);
-    if (!fresh?.length) return new Response(JSON.stringify({ ok: true, sent: 0 }), { headers: cors });
+    if (!fresh?.length) return new Response(JSON.stringify({ ok: true, sent: 0, ...social }), { headers: cors });
     const done = await sb(`push_sent?select=report_id&report_id=in.(${fresh.map((r: any) => r.id).join(",")})`);
     const doneSet = new Set((done || []).map((d: any) => d.report_id));
     const todo = fresh.filter((r: any) => !doneSet.has(r.id));
-    if (!todo.length) return new Response(JSON.stringify({ ok: true, sent: 0 }), { headers: cors });
+    if (!todo.length) return new Response(JSON.stringify({ ok: true, sent: 0, ...social }), { headers: cors });
 
     const subs = await sb("push_subs?select=endpoint,p256dh,auth,regions");
     let sent = 0;
@@ -82,7 +131,7 @@ Deno.serve(async (req) => {
         }
       }
     }
-    return new Response(JSON.stringify({ ok: true, reports: todo.length, sent }), { headers: cors });
+    return new Response(JSON.stringify({ ok: true, reports: todo.length, sent, ...social }), { headers: cors });
   } catch (e) {
     return new Response(JSON.stringify({ ok: false, error: String(e) }), { status: 500, headers: cors });
   }
