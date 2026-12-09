@@ -105,7 +105,9 @@
     catch (e) { console.warn(e); toast("ما قدرنا نجيب آخر التحديثات، منرجع نجرب"); return; }
     render();
   }
+  let rendering = false;
   function render() {
+    rendering = true;
     layer.clearLayers();
     const visible = [];
     for (const r of reports) {
@@ -117,11 +119,13 @@
         html: `<div class="wm-marker ${st.s}${st.faded ? " faded" : ""}${st.fresh ? " fresh" : ""}">${ICON[st.s]}</div>`
       });
       const m = L.marker([r.lat, r.lng], { icon }).addTo(layer);
-      m.bindPopup(() => popupHtml(r, st));
+      // مسافة فوق لحتى ما تتخبى النافذة ورا البحث والراس
+      m.bindPopup(() => popupHtml(r, st), { autoPanPaddingTopLeft: [20, 150], autoPanPaddingBottomRight: [20, 90], maxWidth: 300 });
       m.on("popupopen", () => (openPopupId = r.id));
-      m.on("popupclose", () => (openPopupId === r.id ? (openPopupId = null) : 0));
+      m.on("popupclose", () => { if (!rendering && openPopupId === r.id) openPopupId = null; });
       if (openPopupId === r.id) setTimeout(() => m.openPopup(), 0);
     }
+    rendering = false;
     renderList(visible);
   }
   function renderList(visible) {
