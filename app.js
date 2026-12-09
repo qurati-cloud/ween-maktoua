@@ -297,7 +297,7 @@
   $("notifySave").onclick = async () => {
     if (!pushSupported) return;
     const regions = [...$("regionList").querySelectorAll("input:checked")].map(b => b.value);
-    if (!regions.length) return toast("نقّي منطقة وحدة على الأقل");
+    if (!regions.length) return toast("انتقِ منطقة واحدة على الأقل");
     const btn = $("notifySave"); btn.disabled = true;
     try {
       const perm = await Notification.requestPermission();
@@ -343,9 +343,14 @@
   }
   renderAd();
 
-  // صفحات التواصل
+  // صفحات التواصل: أيقونات تحت + روابط باللائحة
   (function () {
     const S = C.SOCIAL || {};
+    [["fbLink", "facebook"], ["igLink", "instagram"], ["tgLink", "telegram"]].forEach(([id, k]) => {
+      const a = $(id);
+      if (S[k]) a.href = S[k];
+      else { a.classList.add("soon"); a.addEventListener("click", e => { e.preventDefault(); toast("الصفحة قريباً 👍"); }); }
+    });
     const items = [["facebook", "فيسبوك"], ["instagram", "إنستغرام"], ["telegram", "تلغرام"]].filter(([k]) => S[k]);
     $("socialLinks").innerHTML = items.length ? "تابعنا: " + items.map(([k, l]) => `<a href="${esc(S[k])}" target="_blank" rel="noopener">${l}</a>`).join("") : "";
   })();

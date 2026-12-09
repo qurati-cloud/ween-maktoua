@@ -7,7 +7,7 @@
   --muted: #6B7280;
   --bg: #FFFFFF;
   --line: #E5E7EB;
-  --ad-h: 56px;
+  --ad-h: 84px;
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
 * { box-sizing: border-box; }
@@ -122,7 +122,7 @@ body.has-banner .search { top: 104px; }
 .ad {
   position: fixed; z-index: 1000; inset: auto 0 0 0; height: calc(var(--ad-h) + var(--safe-b));
   padding-bottom: var(--safe-b); background: #fff; border-top: 1px solid var(--line);
-  display: flex; align-items: center; justify-content: center;
+  display: flex; flex-direction: column;
 }
 .ad a, .ad span { display: flex; align-items: center; gap: 8px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; height: 100%; }
 .ad img { max-height: 46px; max-width: 100%; }
@@ -161,3 +161,15 @@ body.has-banner .search { top: 104px; }
 
 .social { display: flex; gap: 8px; justify-content: center; padding-top: 12px; }
 .social a { padding: 8px 14px; border-radius: 999px; background: #f3f4f6; color: var(--ink); text-decoration: none; font-weight: 700; font-size: 14px; }
+
+/* الإعلان + سطر ومضة والأيقونات */
+.ad-slot { height: 48px; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid var(--line); }
+.credit { height: 36px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; direction: ltr; }
+.credit .dev { display: flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; font-size: 12px; height: auto; font-weight: 500; }
+.credit .dev img { width: 22px; height: 22px; border-radius: 50%; max-height: none; }
+.credit .dev b { color: #6D28D9; }
+.social-icons { display: flex; gap: 8px; }
+.social-icons .si { width: 26px; height: 26px; border-radius: 50%; display: flex !important; align-items: center; justify-content: center; height: 26px !important; }
+.social-icons svg { width: 15px; height: 15px; fill: #fff; }
+.si.fb { background: #1877F2; } .si.ig { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fd5949 45%, #d6249f 60%, #285AEB 90%); } .si.tg { background: #229ED9; }
+.si.soon { opacity: .45; }

@@ -91,7 +91,7 @@
       <h2>🔔 نبّهني عن قطع الطرقات</h2>
       <button id="closeNotify" class="x" aria-label="سكّر">✕</button>
     </div>
-    <p class="hint">نقّي المناطق يلي بدك إشعار عنها، وبيوصلك إشعار أول ما ينقطع طريق فيها، حتى لو التطبيق مسكّر.</p>
+    <p class="hint">انتقِ المناطق يلي بدك إشعار عنها، وبيوصلك إشعار أول ما ينقطع طريق فيها، حتى لو التطبيق مسكّر.</p>
     <div id="regionList" class="regions"></div>
     <p id="notifyNote" class="hint"></p>
     <div class="row">
@@ -108,7 +108,7 @@
     </div>
     <ol class="ios-steps">
       <li>كبوس زر المشاركة <b>⬆️</b> تحت بـ Safari</li>
-      <li>انزل ونقّي <b>"إضافة إلى الشاشة الرئيسية"</b></li>
+      <li>انزل وانتقِ <b>"إضافة إلى الشاشة الرئيسية"</b></li>
       <li>كبوس <b>"إضافة"</b>، وبيطلع التطبيق عالشاشة</li>
     </ol>
     <div class="ios-arrow">⬇️</div>
@@ -116,7 +116,17 @@
 
   <div id="toast" class="toast" hidden></div>
 
-  <footer id="adBar" class="ad"></footer>
+  <footer class="ad">
+    <div id="adBar" class="ad-slot"></div>
+    <div class="credit">
+      <div class="social-icons">
+        <a id="fbLink" class="si fb" target="_blank" rel="noopener" aria-label="فيسبوك"><svg viewBox="0 0 24 24"><path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.5V4.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.4H8v3h2.6V21h2.9z"/></svg></a>
+        <a id="igLink" class="si ig" target="_blank" rel="noopener" aria-label="إنستغرام"><svg viewBox="0 0 24 24"><path d="M12 7.3A4.7 4.7 0 1 0 12 16.7 4.7 4.7 0 0 0 12 7.3zm0 7.7a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm6-7.9a1.1 1.1 0 1 1-2.2 0 1.1 1.1 0 0 1 2.2 0zM21 8.1c-.1-1.5-.4-2.8-1.5-3.9S17.1 2.8 15.6 2.7C14 2.6 10 2.6 8.4 2.7 6.9 2.8 5.6 3.1 4.5 4.2S3 6.6 2.9 8.1C2.8 9.7 2.8 14.3 2.9 15.9c.1 1.5.4 2.8 1.5 3.9s2.4 1.4 3.9 1.5c1.6.1 5.6.1 7.2 0 1.5-.1 2.8-.4 3.9-1.5s1.4-2.4 1.5-3.9c.1-1.6.1-6.2.1-7.8zm-2.2 9.9a3 3 0 0 1-1.7 1.7c-1.2.5-4 .4-5.1.4s-3.9.1-5.1-.4a3 3 0 0 1-1.7-1.7c-.5-1.2-.4-4-.4-5.3s-.1-4.1.4-5.3a3 3 0 0 1 1.7-1.7c1.2-.5 4-.4 5.1-.4s3.9-.1 5.1.4a3 3 0 0 1 1.7 1.7c.5 1.2.4 4 .4 5.3s.1 4.1-.4 5.3z"/></svg></a>
+        <a id="tgLink" class="si tg" target="_blank" rel="noopener" aria-label="تلغرام"><svg viewBox="0 0 24 24"><path d="M21.4 4.3 2.9 11.4c-1.3.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.8-.4l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.8-1.3-1.5zm-3.2 3.4-8.7 7.9-.3 3.6-1.6-5 10.6-6.5z"/></svg></a>
+      </div>
+      <a class="dev" href="https://wamdah.ca" target="_blank" rel="noopener"><img src="icons/wamdah.png" alt="ومضة"><span>Developed by <b>wamdah.ca</b></span></a>
+    </div>
+  </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
