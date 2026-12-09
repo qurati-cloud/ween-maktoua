@@ -16,6 +16,12 @@
       .then(r => r.json())
       .then(style => {
         style.layers = style.layers.filter(l => l["source-layer"] !== "poi" && !/poi|religion|worship|shop|amenity/i.test(l.id));
+        // أسماء المناطق بالعربي (إذا موجودة)، وإلا الاسم المحلي
+        for (const l of style.layers) {
+          if (l.layout && l.layout["text-field"] && !/shield|ref/i.test(l.id)) {
+            l.layout["text-field"] = ["coalesce", ["get", "name:ar"], ["get", "name"]];
+          }
+        }
         L.maplibreGL({ style, attribution: ATTR }).addTo(map);
       })
       .catch(osmFallback);
