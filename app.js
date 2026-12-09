@@ -161,7 +161,7 @@
   });
 
   // ---------- المشاركة ----------
-  const APP_URL = "https://qurati-cloud.github.io/ween-maktoua/";
+  const APP_URL = "https://ween.wamdah.ca/";
   function shareText(r) {
     const st = statusOf(r) || { s: r.last_value === "open" ? "open" : "closed" };
     const place = r.place || (nearestPlace(r.lat, r.lng) || [])[0] || "طريق";

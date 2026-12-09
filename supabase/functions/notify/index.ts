@@ -4,7 +4,7 @@ import webpush from "npm:web-push@3.6.7";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const APP = "https://qurati-cloud.github.io/ween-maktoua/";
+const APP = "https://ween.wamdah.ca/";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type" };
 
 async function sb(path: string, opts: RequestInit = {}) {
