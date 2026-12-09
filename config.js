@@ -2,8 +2,8 @@
 // بس تعمل مشروع Supabase، حط الرابط والمفتاح العام (anon key) هون.
 // إذا تركتهن فاضيين، التطبيق بيشتغل "تجريبي" والداتا بتضل على الجهاز بس.
 window.WM_CONFIG = {
-  SUPABASE_URL: "",
-  SUPABASE_ANON_KEY: "",
+  SUPABASE_URL: "https://dpvzzkhbsicbkjaazjjd.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_q1yTvb9M8pnXYER30y1-BQ_EpuKTJlx",
 
   // كل قديش ثانية منحدّث الخريطة
   REFRESH_SECONDS: 30,
