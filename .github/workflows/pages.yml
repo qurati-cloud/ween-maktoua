@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.first.outputs.page_url || steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
       - name: تجهيز الملفات
@@ -27,5 +27,12 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
+      - id: first
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: استنى شوي قبل المحاولة التانية
+        if: steps.first.outcome == 'failure'
+        run: sleep 20
       - id: deployment
+        if: steps.first.outcome == 'failure'
         uses: actions/deploy-pages@v4
