@@ -41,12 +41,20 @@
     const t = $("toast"); t.textContent = msg; t.hidden = false;
     clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), ms);
   }
+  // أرقام عربية، مع قواعد العدد والمعدود
+  const arNum = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+  function counted(n, one, two, few, many) {
+    if (n === 1) return one;
+    if (n === 2) return two;
+    if (n >= 3 && n <= 10) return `${arNum(n)} ${few}`;
+    return `${arNum(n)} ${many}`;
+  }
   function ago(iso) {
     const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
-    if (m < 1) return "هلّق";
-    if (m < 60) return m === 1 ? "من دقيقة" : m === 2 ? "من دقيقتين" : `من ${m} دقيقة`;
+    if (m < 1) return "الآن";
+    if (m < 60) return "منذ " + counted(m, "دقيقة", "دقيقتين", "دقائق", "دقيقة");
     const h = Math.round(m / 60);
-    return h === 1 ? "من ساعة" : h === 2 ? "من ساعتين" : `من ${h} ساعات`;
+    return "منذ " + counted(h, "ساعة", "ساعتين", "ساعات", "ساعة");
   }
   const esc = s => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   function nearestPlace(lat, lng, maxKm = 6) {
@@ -58,16 +66,15 @@
     return bd <= maxKm ? best : null;
   }
 
-  // حالة النقطة: closed / unconfirmed / open أو null (مخفية)
+  // حالة النقطة: closed / open أو null (مخفية)
   function statusOf(r) {
     const age = (Date.now() - new Date(r.last_activity)) / HOUR;
     if (r.last_value === "open") return age > C.OPEN_VISIBLE_HOURS ? null : { s: "open", faded: false };
     if (age > C.HIDE_AFTER_HOURS) return null;
-    const confirmed = r.source === "admin" || r.closed_count >= C.CONFIRM_COUNT;
-    return { s: confirmed ? "closed" : "unconfirmed", faded: age > C.FADE_AFTER_HOURS, fresh: age < 0.5 };
+    return { s: "closed", faded: age > C.FADE_AFTER_HOURS, fresh: age < 0.5 };
   }
-  const LABEL = { closed: "🔴 مقطوع", unconfirmed: "🟡 مقطوع – غير مؤكد", open: "🟢 انفتح" };
-  const ICON = { closed: "⛔", unconfirmed: "⚠️", open: "✅" };
+  const LABEL = { closed: "🔴 مقطوعة", open: "🟢 مفتوحة" };
+  const ICON = { closed: "⛔", open: "✅" };
 
   function myVotes() { try { return JSON.parse(localStorage.getItem("wm_votes") || "{}"); } catch (e) { return {}; } }
   function rememberVote(id, v) { const m = myVotes(); m[id] = v; try { localStorage.setItem("wm_votes", JSON.stringify(m)); } catch (e) {} }
@@ -80,10 +87,10 @@
       <h3>${esc(place)}</h3>
       <div class="status ${st.s}">${LABEL[st.s]}</div>
       ${r.note ? `<div>${esc(r.note)}</div>` : ""}
-      <div class="meta">${r.closed_count} قالوا مقطوع · ${r.open_count} قالوا مفتوح · آخر تحديث ${ago(r.last_activity)}<br>${src}</div>
+      <div class="meta">بلاغات القطع: ${arNum(r.closed_count)} · بلاغات الفتح: ${arNum(r.open_count)} · آخر تحديث ${ago(r.last_activity)}<br>${src}</div>
       <div class="row">
-        <button class="btn red" data-vote="closed" data-id="${r.id}" ${mine === "closed" ? "disabled" : ""}>🔴 مقطوع</button>
-        <button class="btn green" data-vote="open" data-id="${r.id}" ${mine === "open" ? "disabled" : ""}>🟢 مفتوح</button>
+        <button class="btn red" data-vote="closed" data-id="${r.id}" ${mine === "closed" ? "disabled" : ""}>🔴 مقطوعة</button>
+        <button class="btn green" data-vote="open" data-id="${r.id}" ${mine === "open" ? "disabled" : ""}>🟢 مفتوحة</button>
       </div>
       <a class="alt" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}&travelmode=driving">🧭 دوّر على طريق بديل</a>
     </div>`;
@@ -117,7 +124,7 @@
     renderList(visible);
   }
   function renderList(visible) {
-    const order = { closed: 0, unconfirmed: 1, open: 2 };
+    const order = { closed: 0, open: 1 };
     visible.sort((a, b) => order[a.st.s] - order[b.st.s] || new Date(b.r.last_activity) - new Date(a.r.last_activity));
     const ul = $("reportList");
     if (!visible.length) { ul.innerHTML = `<li class="empty">ما في قطع طرقات مبلّغ عنها هلّق 👍</li>`; return; }
