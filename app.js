@@ -31,6 +31,9 @@
     osmFallback();
   }
   map.attributionControl.setPrefix(false); // شيل علم/رابط Leaflet
+  // المصدر مخفي ورا ⓘ: كبسة بتفرجيه، وكبسة تانية بتخبيه
+  const attrEl = map.attributionControl.getContainer();
+  attrEl.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); attrEl.classList.toggle("open"); });
   map.setMaxBounds([[32.6, 34.6], [35.0, 37.0]]);
   const layer = L.layerGroup().addTo(map);
 
