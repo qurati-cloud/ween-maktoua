@@ -6,11 +6,25 @@
 
   // ---------- الخريطة ----------
   const map = L.map("map", { zoomControl: false, attributionControl: true }).setView([33.89, 35.6], 9);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    // رخصة OpenStreetMap بتفرض ذكر المصدر، فمنخليه نص صغير بلا رابط
-    attribution: "© OpenStreetMap"
-  }).addTo(map);
+  // خريطة OpenFreeMap (مجانية) بلا أي رموز: بس طرقات وأسماء مناطق.
+  // إذا ما اشتغلت لأي سبب، منرجع لخريطة OpenStreetMap العادية.
+  const ATTR = "© OpenFreeMap © OpenMapTiles © OpenStreetMap"; // الرخصة بتفرض ذكر المصدر
+  function hideSymbols(gl) {
+    const layers = (gl.getStyle() && gl.getStyle().layers) || [];
+    for (const l of layers) {
+      const src = l["source-layer"] || "";
+      if (src === "poi" || /poi|religion|worship|shop|amenity/i.test(l.id)) {
+        try { gl.setLayoutProperty(l.id, "visibility", "none"); } catch (e) {}
+      }
+    }
+  }
+  if (window.maplibregl && L.maplibreGL) {
+    const base = L.maplibreGL({ style: "https://tiles.openfreemap.org/styles/liberty", attribution: ATTR }).addTo(map);
+    const gl = base.getMaplibreMap();
+    gl.on("styledata", () => hideSymbols(gl));
+  } else {
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+  }
   map.attributionControl.setPrefix(false); // شيل علم/رابط Leaflet
   map.setMaxBounds([[32.6, 34.6], [35.0, 37.0]]);
   const layer = L.layerGroup().addTo(map);
