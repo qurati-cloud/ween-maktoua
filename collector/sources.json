@@ -1,5 +1,10 @@
 {
-  "_note": "rss: روابط RSS لمواقع أخبار. telegram: أسماء قنوات تلغرام عامة (الاسم بعد t.me/). زيد أو شيل متل ما بدك.",
-  "rss": [],
-  "telegram": ["LebUpdate"]
+  "_note": "rss: روابط RSS أو Atom لمواقع أخبار (عربي، إنكليزي، فرنسي). telegram: أسماء قنوات تلغرام عامة (الاسم بعد t.me/). زيد أو شيل متل ما بدك.",
+  "rss": [
+    "https://www.arabwindow.net/feed",
+    "http://www.naharnet.com/tags/lebanon/en/feed.atom",
+    "https://libnanews.com/feed",
+    "https://the961.com/feed"
+  ],
+  "telegram": ["LebUpdate", "LebanonOSINT"]
 }

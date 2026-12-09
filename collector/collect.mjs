@@ -15,11 +15,14 @@ const DRY = process.argv.includes("--dry");
 const MAX_AGE_H = 3;
 
 const CLOSED = ["قطع", "مقطوع", "مقطوعة", "يقطعون", "قطعوا", "إطارات", "اطارات", "الدواليب", "إقفال", "اقفال", "مقفل", "مقفلة", "تحويل السير",
-  "cut off", "blocked", "block", "closed", "closure", "burning tires", "burned tires", "protesters"];
+  "cut off", "blocked", "block", "closed", "closure", "burning tires", "burned tires", "protesters",
+  "coupée", "coupé", "coupées", "bloquée", "bloqué", "bloquées", "fermée", "fermé", "pneus"];
 const OPEN = ["إعادة فتح", "اعادة فتح", "أعيد فتح", "اعيد فتح", "فتح الطريق", "فتحت الطريق", "فُتح", "سالكة", "سالك", "فتح السير", "عادت حركة السير",
-  "reopened", "re-opened", "are open", "is open", "now open", "open in both directions", "passable"];
+  "reopened", "re-opened", "are open", "is open", "now open", "open in both directions", "passable",
+  "rouverte", "rouvert", "rouvertes", "réouverture", "dégagée"];
 const ROADISH = ["طريق", "أوتوستراد", "اوتوستراد", "السير", "جسر", "مستديرة", "دوار", "تقاطع", "مفرق", "ساحة", "الطرقات", "إطارات", "اطارات", "الدواليب",
-  "road", "highway", "junction", "roundabout", "square", "bridge", "traffic", "tires"];
+  "road", "highway", "junction", "roundabout", "square", "bridge", "traffic", "tires",
+  "route", "autoroute", "rond-point", "carrefour", "circulation", "pont"];
 
 const norm = s => s.toLowerCase().replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
 const has = (t, words) => words.some(w => t.includes(norm(w)));
@@ -27,7 +30,7 @@ const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const B = `[\\s،,.؛:\\-()«»"'/–—⬥•]`;
 const PLACE_RES = WM_PLACES.flatMap(p => [p[0], ...p[4]].map(name => {
   const n = norm(name);
-  return { p, len: n.length, re: new RegExp(`(^|${B})(ال|al-|el-)?${escRe(n)}($|${B})`) };
+  return { p, len: n.length, re: new RegExp(`(^|${B})(و|ب|ل|وب)?(ال|al-|el-)?${escRe(n)}($|${B})`) }; // "وبرج المر"، "بالحمرا"
 })).sort((a, b) => b.len - a.len);
 
 // حالة جملة: open / closed / null
@@ -41,7 +44,7 @@ export function classify(text) {
 
 // كل الأماكن المذكورة بالنص (الأطول أولاً، بلا تكرار)
 export function findPlaces(text) {
-  let t = norm(text); const found = [];
+  let t = norm(text).replace(/(بالصور|بالفيديو|صور|فيديو)\s*[-:–]/g, " "); const found = [];
   for (const { p, re } of PLACE_RES) {
     if (re.test(t) && !found.includes(p)) { found.push(p); t = t.replace(re, " "); }
   }
@@ -62,7 +65,7 @@ export function extract(text) {
     if (!current) continue;
     if (/^[^\n]{0,30}:\s*$/.test(line.trim())) continue; // عنوان منطقة متل "Tripoli:"
     let places = findPlaces(line);
-    if (places.length > 1) places = places.filter(p => !BIG.includes(p[0])); // الأدق أحسن من اسم المدينة
+    if (places.length > 1 && places.some(p => !BIG.includes(p[0]))) places = places.filter(p => !BIG.includes(p[0])); // الأدق أحسن من اسم المدينة
     for (const p of places) out.set(p[0], { place: p, kind: current });
   }
   return [...out.values()];
@@ -80,8 +83,15 @@ async function get(url) {
 
 async function readRss(url) {
   const xml = await get(url);
-  const items = xml.split(/<item[\s>]/).slice(1);
+  const isAtom = !/<item[\s>]/.test(xml) && /<entry[\s>]/.test(xml);
+  const items = xml.split(isAtom ? /<entry[\s>]/ : /<item[\s>]/).slice(1);
   return items.map(it => {
+    if (isAtom) {
+      const pick = tag => { const m = it.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`)); return m ? stripTags(m[1]) : ""; };
+      const href = (it.match(/<link[^>]*href="([^"]+)"/) || [])[1];
+      return { id: pick("id") || href || pick("title"), text: pick("title") + "\n" + (pick("summary") || pick("content")),
+               date: new Date(pick("published") || pick("updated") || Date.now()), from: url };
+    }
     const pick = tag => { const m = it.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`)); return m ? stripTags(m[1]) : ""; };
     const date = new Date(pick("pubDate") || pick("dc:date") || Date.now());
     return { id: pick("link") || pick("guid") || pick("title"), text: pick("title") + " " + pick("description"), date, from: url };
