@@ -21,6 +21,12 @@ window.WM_CONFIG = {
     image: "",
     link: ""
   },
+  // صفحات التواصل (فاضي = ما بيبيّن)
+  SOCIAL: {
+    facebook: "https://www.facebook.com/profile.php?id=61597523035735",
+    instagram: "",
+    telegram: ""
+  },
   // رقم الواتساب يلي بيتواصلوا عليه المعلنين (بالصيغة الدولية بلا +)، مثلاً 9617xxxxxx
   ADS_WHATSAPP: "96181571456"
 };

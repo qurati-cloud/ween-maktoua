@@ -343,6 +343,13 @@
   }
   renderAd();
 
+  // صفحات التواصل
+  (function () {
+    const S = C.SOCIAL || {};
+    const items = [["facebook", "فيسبوك"], ["instagram", "إنستغرام"], ["telegram", "تلغرام"]].filter(([k]) => S[k]);
+    $("socialLinks").innerHTML = items.length ? "تابعنا: " + items.map(([k, l]) => `<a href="${esc(S[k])}" target="_blank" rel="noopener">${l}</a>`).join("") : "";
+  })();
+
   // ---------- الإحصاءات (زيارة) ----------
   (async () => {
     let region = null;
