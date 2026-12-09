@@ -127,7 +127,7 @@
     const order = { closed: 0, open: 1 };
     visible.sort((a, b) => order[a.st.s] - order[b.st.s] || new Date(b.r.last_activity) - new Date(a.r.last_activity));
     const ul = $("reportList");
-    if (!visible.length) { ul.innerHTML = `<li class="empty">ما في قطع طرقات مبلّغ عنها هلّق 👍</li>`; return; }
+    if (!visible.length) { ul.innerHTML = `<li class="empty">لا يوجد قطع طرقات مبلَّغ عنه 👍</li>`; return; }
     ul.innerHTML = visible.map(({ r, st }) => {
       const place = r.place || (nearestPlace(r.lat, r.lng) || [])[0] || "مكان على الخريطة";
       return `<li data-id="${r.id}"><div class="wm-marker ${st.s}" style="flex:none;width:30px;height:30px">${ICON[st.s]}</div>

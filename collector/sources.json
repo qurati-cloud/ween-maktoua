@@ -1,8 +1,10 @@
 {
   "_note": "rss: روابط RSS أو Atom لمواقع أخبار (عربي، إنكليزي، فرنسي). telegram: أسماء قنوات تلغرام عامة (الاسم بعد t.me/). زيد أو شيل متل ما بدك. (نافذة العرب وThe961 بيرفضوا القراءة الآلية، فشلناهن.)",
   "rss": [
+    "https://www.lebanon24.com/Rss/News/23/%D8%A3%D8%AE%D8%A8%D8%A7%D8%B1-%D8%B9%D8%A7%D8%AC%D9%84%D8%A9",
     "https://www.lbcgroup.tv/Rss/latest-news/ar",
     "https://www.aljadeed.tv/Rss/latest-news/ar",
+    "https://www.lebanon24.com/Rss/News/1/%D9%84%D8%A8%D9%86%D8%A7%D9%86",
     "https://www.annahar.com/rss",
     "https://www.almodon.com/rss",
     "https://www.lbcgroup.tv/Rss/latest-news/en",
