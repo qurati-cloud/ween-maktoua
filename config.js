@@ -25,7 +25,7 @@ window.WM_CONFIG = {
   SOCIAL: {
     facebook: "https://www.facebook.com/profile.php?id=61597523035735",
     instagram: "https://www.instagram.com/ween.matuaa/",
-    telegram: ""
+    telegram: "https://t.me/ween_matuaa"
   },
   // رقم الواتساب يلي بيتواصلوا عليه المعلنين (بالصيغة الدولية بلا +)، مثلاً 9617xxxxxx
   ADS_WHATSAPP: "96181571456"
