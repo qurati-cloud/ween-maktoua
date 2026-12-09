@@ -1,7 +1,6 @@
 // Service worker: بيخلي التطبيق يفتح بسرعة ويتثبت. الداتا دايماً من الإنترنت.
-const CACHE = "wm-v4";
-const SHELL = ["./", "index.html", "styles.css", "app.js", "data.js", "places.js", "config.js",
-  "manifest.webmanifest", "icons/logo-mark.png", "icons/icon-192.png", "icons/icon-512.png"];
+const CACHE = "wm-v5";
+const SHELL = ["./", "manifest.webmanifest", "icons/logo-mark.png", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -15,7 +14,7 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || url.origin !== location.origin) return; // Supabase والخريطة دايماً من الشبكة
   // الشبكة أولاً، وإذا ما في إنترنت منرجّع النسخة المحفوظة
   e.respondWith(
-    fetch(e.request).then(res => {
+    fetch(e.request, { cache: "no-cache" }).then(res => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy));
       return res;
