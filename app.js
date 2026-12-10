@@ -112,7 +112,7 @@
         <button class="btn green" data-vote="open" data-id="${r.id}" ${mine === "open" ? "disabled" : ""}>${LABEL.open}</button>
       </div>
       <button class="btn share" data-share="${r.id}">${T("📤 شارك عالواتساب")}</button>
-      <a class="alt" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}&travelmode=driving">${T("🧭 دوّر على طريق بديل")}</a>
+      <a class="alt" href="#" data-alt="${r.id}">${T("🧭 دوّر على طريق بديل")}</a>
     </div>`;
   }
 
@@ -441,6 +441,8 @@
     if (r && statusOf(r)) { map.setView([r.lat, r.lng], 15); openPopupId = id; render(); }
     else toast("هالقطع ما عاد مبلّغ عنه، هي الخريطة الحالية");
   }
+  // للوحدة nav.js (طريق بديل)
+  window.WM_APP = { map, toast, esc, closed: () => reports.filter(r => { const s = statusOf(r); return s && s.s === "closed"; }) };
   refresh().then(openFromLink);
   setInterval(refresh, (C.REFRESH_SECONDS || 30) * 1000);
   setInterval(render, 60 * 1000); // لتحديث "من قديش" والبهتان
