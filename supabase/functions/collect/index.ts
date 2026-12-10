@@ -79,9 +79,10 @@ export function findCause(text) {
 }
 
 // ---- تفاصيل المكان: "بيروت: رياض الصلح، طلعة المقاصد، ساحة أبي شاكر" → التفاصيل بتنعرض مع النقطة ----
-const HEADS = "ساحة|طلعة|نزلة|مستديرة|دوار|جسر|نفق|تقاطع|مفرق|محلة|شارع|كورنيش|مدخل|مخرج|اوتوستراد|أوتوستراد|سنتر|محطة";
+const HEADS = "ساحة|طلعة|مستديرة|دوار|جسر|نفق|تقاطع|مفرق|محلة|شارع|كورنيش|مدخل|مخرج|اوتوستراد|أوتوستراد|سنتر|محطة";
 const PREPS = "عند|قرب|بالقرب من|مقابل|أمام|امام|محيط";
 const STOP = /^(و|في|من|على|إلى|الى|باتجاه|بالاتجاهين|بسبب|نتيجة|بعد|اثر|إثر|حيث|حتى|لمسافة|الذي|التي|مقطوع\S*|مقطوعة|مغلق\S*|مسدود\S*|سالك\S*|مفتوح\S*|بالاتجاه|ال)$/;
+const NOISE = /(اليوم|امس|أمس|غدا|غداً|خلص|الساعة|ساعة|دقيقة|والد|واقع|خوف|الله|الحمد|مين|شو |ليش|كيف|صباح|مساء|عاجل|مباشر|لم |لن |ما |هل )/;
 const JUNK = /^(تم|يتم|بسبب|نتيجة|حاليا|حالياً|اليوم|الآن|الان|عاجل|مباشر|اخبار|أخبار|شاهد|بالصور|بالفيديو)/;
 const HEAD_RE = new RegExp(`(?:^|[\\s،,:(\\-–])و?((?:${HEADS})\\s+[^\\s،,.؛:()\\n]+(?:\\s+[^\\s،,.؛:()\\n]+)?)`, "g");
 const PREP_RE = new RegExp(`(?:^|[\\s،,:(])(?:${PREPS})\\s+((?:ال)?[^\\s،,.؛:()\\n]+(?:\\s+(?:ال)?[^\\s،,.؛:()\\n]+)?)`, "g");
@@ -95,14 +96,14 @@ export function findDetails(line, skipNames = []) {
   const res = [];
   const add = d => {
     d = trimStops(d).replace(/^و(?=ال|ساحة|طلعة|جسر|شارع)/, "").trim();
-    if (d.length < 4 || d.length > 32 || JUNK.test(d) || skipNames.includes(d)) return;
+    if (d.length < 4 || d.length > 32 || JUNK.test(d) || NOISE.test(d) || skipNames.includes(d)) return;
     if (classify(d) || /^\d+$/.test(d)) return;
     if (!res.includes(d)) res.push(d);
   };
   // لائحة بعد نقطتين: "في بيروت: أ، ب، ج"
-  const colon = line.match(/[:：]\s*(.+)$/);
-  if (colon) {
-    const segs = colon[1].split(/[،,]|\s[-–]\s/).map(x => x.trim()).filter(Boolean);
+  const colon = line.match(/^([^:：]{0,80})[:：]\s*(.+)$/);
+  if (colon && /قطع|مقطوع|اقفال|إقفال|مغلق|طرق|طريق|سالك|تحويل|ازدحام/.test(colon[1])) {
+    const segs = colon[2].split(/[،,]|\s[-–]\s/).map(x => x.trim()).filter(Boolean);
     if (segs.length >= 2 && segs.length <= 8 && segs.every(x => x.split(/\s+/).length <= 4)) segs.forEach(add);
   }
   let m; HEAD_RE.lastIndex = 0; while ((m = HEAD_RE.exec(line))) add(m[1]);
@@ -125,7 +126,7 @@ export function extract(text) {
     if (places.length > 1 && places.some(p => !BIG.includes(p[0]))) places = places.filter(p => !BIG.includes(p[0])); // الأدق أحسن من اسم المدينة
     const dir = findDirection(line);
     const names = places.map(p => p[0]);
-    const det = current === "closed" ? findDetails(line, names) : [];
+    const det = (current === "closed" && own === "closed") ? findDetails(line, names) : [];
     for (const p of places) {
       const prev = out.get(p[0]);
       const detail = [...new Set([...(prev?.detail || []), ...det.filter(d => !names.some(n => d.includes(n)))])].slice(0, 6);
