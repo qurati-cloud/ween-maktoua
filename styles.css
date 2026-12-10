@@ -138,6 +138,7 @@ body.has-banner .search { top: 104px; }
 .wm-marker.closed { background: var(--red); }
 .wm-marker.unconfirmed { background: var(--orange); }
 .wm-marker.open { background: var(--green); }
+.wm-marker.jam { background: var(--yellow); }
 .wm-marker.faded { opacity: .45; }
 .wm-marker.closed.fresh { animation: pulse 1.6s infinite; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(229,56,59,.6); } 100% { box-shadow: 0 0 0 16px rgba(229,56,59,0); } }
@@ -206,3 +207,11 @@ html[dir="ltr"] body { font-family: "Segoe UI", Roboto, Arial, sans-serif; }
 .wm-marker .cause { position: absolute; right: -7px; bottom: -7px; width: 19px; height: 19px; border-radius: 50%;
   background: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.4); line-height: 1; }
 .pop .cause-line { font-size: 13px; margin-bottom: 2px; }
+
+/* زحمة السير */
+.wm-marker.jam { font-size: 17px; }
+.leg-jam { cursor: pointer; user-select: none; }
+.leg-jam.off { opacity: .4; text-decoration: line-through; }
+.seg { display: flex; gap: 6px; margin-bottom: 8px; }
+.seg button { flex: 1; border: 1px solid #e5e7eb; background: #f9fafb; border-radius: 12px; padding: 10px; font: inherit; font-weight: 700; }
+.seg button.on { background: #111827; color: #fff; border-color: #111827; }

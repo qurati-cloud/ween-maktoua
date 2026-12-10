@@ -17,7 +17,7 @@
     "خريطة قطع الطرقات": "Road closures map",
     "مقطوعة": "Closed", "مفتوحة": "Open",
     "موقعي": "My location", "📍 موقعي": "📍 My location",
-    "＋ في قطع هون": "＋ Report closure",
+    "＋ في قطع هون": "＋ Report closure", "＋ بلّغ هون": "＋ Report here", "🟡 زحمة سير": "🟡 Traffic jam", "🚗 لسا في زحمة": "🚗 Still jammed", "✅ خفّت": "✅ Cleared", "تأكيدات الزحمة": "Jam confirmations", "وين الزحمة؟": "Where is the traffic jam?", "تأكيد الزحمة": "Confirm jam", "⛔ قطع طريق": "⛔ Road closure", "🚗 زحمة سير": "🚗 Traffic jam", "زحمة": "Traffic",
     "وين القطع؟": "Where is the closure?",
     "حرّك الخريطة لحتى يصير الدبوس 📌 على مكان القطع، أو كبوس \"موقعي\".": "Move the map until the pin 📌 is on the closure, or tap \"My location\".",
     "اسم المكان": "Place name", "مثلاً: أوتوستراد خلدة": "e.g. Khaldeh highway",

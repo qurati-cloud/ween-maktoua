@@ -26,7 +26,7 @@ ul.plain { padding-inline-start: 20px; margin: 6px 0; }
 .news li { display: flex; gap: 10px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .news li:last-child { border-bottom: none; }
 .dot { flex: none; width: 12px; height: 12px; border-radius: 50%; margin-top: 7px; }
-.dot.closed { background: var(--red); } .dot.open { background: var(--green); }
+.dot.closed { background: var(--red); } .dot.open { background: var(--green); } .dot.yellow { background: #F4B400; }
 .news .meta { color: var(--muted); font-size: 13px; }
 .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
 .filters button.on { background: var(--ink); color: #fff; border-color: var(--ink); }

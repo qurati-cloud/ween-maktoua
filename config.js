@@ -11,6 +11,7 @@ window.WM_CONFIG = {
   // النقطة بتبهت إذا ما حدا كبس عليها هالمدة (بالساعات)، وبتختفي بعد MAX
   FADE_AFTER_HOURS: 3,
   HIDE_AFTER_HOURS: 6,
+  JAM_HOURS: 2, // الزحمة بتختفي بعد ساعتين
   // "انفتحت" بتضل ظاهرة خضرا هالمدة بعدين بتختفي
   OPEN_VISIBLE_HOURS: 2,
 

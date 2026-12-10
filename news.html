@@ -86,11 +86,12 @@
       $("news").innerHTML = list.map(r => {
         const open = r.last_value === "open";
         const place = I.placeName(r.place || (r.np || [])[0]) || T("طريق");
-        const head = EN ? `${place} ${open ? "reopened" : "closed"}` : `${open ? "انفتحت" : "انقطعت"} ${place}`;
+        const jam = r.kind === "jam";
+        const head = jam ? (EN ? `Traffic jam: ${place}` : `زحمة سير: ${place}`) : EN ? `${place} ${open ? "reopened" : "closed"}` : `${open ? "انفتحت" : "انقطعت"} ${place}`;
         const CI = { snow: "❄️", protest: "🚧", accident: "💥", flood: "🌊", landslide: "⛰️", works: "🛠️", fire: "🔥" };
         const dir = r.direction ? ` (${esc(I.dir(r.direction))})` : "";
         const src = T(r.source === "news" ? "📰 بعض وسائل الأخبار" : r.source === "admin" ? "✔️ من فريق التطبيق" : "👥 بعض الناس");
-        return `<li><span class="dot ${open ? "open" : "closed"}"></span><div><b>${esc(head)}</b> ${CI[r.cause] || ""}${dir}
+        return `<li><span class="dot ${jam ? "yellow" : open ? "open" : "closed"}"></span><div><b>${esc(head)}</b> ${CI[r.cause] || ""}${dir}
           <div class="meta">📍 ${esc(T(r.gov))} · ${ago(r.last_activity)} · ${src}</div></div></li>`;
       }).join("");
     }

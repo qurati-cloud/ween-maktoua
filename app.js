@@ -77,14 +77,20 @@
   // حالة النقطة: closed / open أو null (مخفية)
   function statusOf(r) {
     const age = (Date.now() - new Date(r.last_activity)) / HOUR;
+    if (r.kind === "jam") { // زحمة: بتختفي بعد ساعتين أو لما الناس يقولو "خفّت"
+      if (age > (C.JAM_HOURS || 2) || r.last_value === "open") return null;
+      return { s: "jam", faded: age > 1 };
+    }
     if (r.last_value === "open") return age > C.OPEN_VISIBLE_HOURS ? null : { s: "open", faded: false };
     if (age > C.HIDE_AFTER_HOURS) return null;
     // بلاغ واحد من الناس = غير مؤكد (برتقالي)، ٢ وأكتر أو من الأخبار/الفريق = مقطوعة (أحمر)
     if (r.source === "user" && r.closed_count < 2) return { s: "unconfirmed", faded: age > C.FADE_AFTER_HOURS, fresh: false };
     return { s: "closed", faded: age > C.FADE_AFTER_HOURS, fresh: age < 0.5 };
   }
-  const LABEL = { closed: T("🔴 مقطوعة"), open: T("🟢 مفتوحة"), unconfirmed: T("🟠 غير مؤكد") };
-  const ICON = { closed: "⛔", open: "✅", unconfirmed: "❓" };
+  const LABEL = { closed: T("🔴 مقطوعة"), open: T("🟢 مفتوحة"), unconfirmed: T("🟠 غير مؤكد"), jam: T("🟡 زحمة سير") };
+  const ICON = { closed: "⛔", open: "✅", unconfirmed: "❓", jam: "🚗" };
+  const isJam = r => r.kind === "jam";
+  let showJams = true; try { showJams = localStorage.getItem("wm_jams") !== "0"; } catch (e) {}
   // سبب القطع: أيقونة صغيرة جنب النقطة (بس لما يكون معروف)
   const CAUSE = {
     snow: ["❄️", "بسبب الثلوج"], protest: ["🚧", "بسبب احتجاج"], accident: ["💥", "بسبب حادث"], flood: ["🌊", "بسبب السيول"],
@@ -106,13 +112,13 @@
       ${causeText(r) ? `<div class="cause-line">${causeText(r)}</div>` : ""}
       ${r.direction ? `<div class="dir">↔️ ${esc(I.dir(r.direction))}</div>` : ""}
       ${r.note ? `<div>${esc(r.note)}</div>` : ""}
-      <div class="meta">${T("بلاغات القطع")}: ${arNum(r.closed_count)} · ${T("بلاغات الفتح")}: ${arNum(r.open_count)} · ${T("آخر تحديث")} ${ago(r.last_activity)}<br>${src}</div>
+      <div class="meta">${isJam(r) ? T("تأكيدات الزحمة") + ": " + arNum(r.closed_count) : T("بلاغات القطع") + ": " + arNum(r.closed_count) + " · " + T("بلاغات الفتح") + ": " + arNum(r.open_count)} · ${T("آخر تحديث")} ${ago(r.last_activity)}<br>${src}</div>
       <div class="row">
-        <button class="btn red" data-vote="closed" data-id="${r.id}" ${mine === "closed" ? "disabled" : ""}>${LABEL.closed}</button>
-        <button class="btn green" data-vote="open" data-id="${r.id}" ${mine === "open" ? "disabled" : ""}>${LABEL.open}</button>
+        <button class="btn red" data-vote="closed" data-id="${r.id}" ${mine === "closed" ? "disabled" : ""}>${isJam(r) ? T("🚗 لسا في زحمة") : LABEL.closed}</button>
+        <button class="btn green" data-vote="open" data-id="${r.id}" ${mine === "open" ? "disabled" : ""}>${isJam(r) ? T("✅ خفّت") : LABEL.open}</button>
       </div>
       <button class="btn share" data-share="${r.id}">${T("📤 شارك عالواتساب")}</button>
-      <a class="alt" href="#" data-alt="${r.id}">${T("🧭 دوّر على طريق بديل")}</a>
+      ${isJam(r) ? "" : `<a class="alt" href="#" data-alt="${r.id}">${T("🧭 دوّر على طريق بديل")}</a>`}
     </div>`;
   }
 
@@ -133,6 +139,7 @@
     for (const r of reports) {
       const st = statusOf(r);
       if (!st) continue;
+      if (st.s === "jam" && !showJams) continue;
       visible.push({ r, st });
       const icon = L.divIcon({
         className: "", iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -16],
@@ -175,7 +182,7 @@
     try {
       await api.vote(id, v);
       rememberVote(id, v);
-      toast(v === "open" ? "شكراً! سجّلنا إنو انفتح 🟢" : "شكراً! سجّلنا إنو بعدها مقطوعة 🔴");
+      { const jr = reports.find(x => String(x.id) === String(id)); toast(jr && isJam(jr) ? (v === "open" ? "شكراً! سجّلنا إنو خفّت الزحمة ✅" : "شكراً! سجّلنا إنو لسا في زحمة 🚗") : v === "open" ? "شكراً! سجّلنا إنو انفتح 🟢" : "شكراً! سجّلنا إنو بعدها مقطوعة 🔴"); }
       openPopupId = id; await refresh();
     } catch (err) { b.disabled = false; toast("صار في مشكلة، جرّب كمان مرة"); }
   });
@@ -183,6 +190,7 @@
   // ---------- المشاركة ----------
   const APP_URL = "https://ween.wamdah.ca/";
   function shareText(r) {
+    if (isJam(r)) { const pl = r.place || (nearestPlace(r.lat, r.lng) || [])[0] || "طريق"; return EN ? `🚗 Traffic jam: ${I.placeName(pl)} (${ago(r.last_activity)})\n${APP_URL}?r=${r.id}&lang=en` : `🚗 زحمة سير عند ${pl}${r.direction ? " " + r.direction : ""} (${ago(r.last_activity)})\nشوف الخريطة المباشرة على «وين مقطوعة؟»:\n${APP_URL}?r=${r.id}`; }
     const st = statusOf(r) || { s: r.last_value === "open" ? "open" : "closed" };
     const place = r.place || (nearestPlace(r.lat, r.lng) || [])[0] || "طريق";
     const what = (st.s === "unconfirmed" ? "🟠 " + place + " (غير مؤكد)" : st.s === "open" ? "🟢 " + place + " مفتوحة" : "🔴 " + place + " مقطوعة") + (r.direction ? " " + r.direction : "");
@@ -231,7 +239,22 @@
   }
   $("placeInput").addEventListener("input", e => (e.target.dataset.touched = "1"));
   map.on("moveend", () => { if (!$("reportPanel").hidden) suggestPlace(); });
-  $("reportBtn").onclick = () => setReporting(true);
+  let repKind = "closure";
+  function setKind(k) {
+    repKind = k;
+    document.querySelectorAll("#kindSeg button").forEach(b => b.classList.toggle("on", b.dataset.kind === k));
+    const jam = k === "jam";
+    $("reportTitle").textContent = T(jam ? "وين الزحمة؟" : "وين القطع؟");
+    $("reportHint").textContent = T(jam ? "حرّك الخريطة لحتى يصير الدبوس 📌 على مكان الزحمة، أو كبوس \"موقعي\"." : "حرّك الخريطة لحتى يصير الدبوس 📌 على مكان القطع، أو كبوس \"موقعي\".");
+    $("causeLabel").hidden = jam;
+    $("submitReport").textContent = T(jam ? "تأكيد الزحمة" : "تأكيد القطع");
+  }
+  $("kindSeg").addEventListener("click", e => { const b = e.target.closest("button[data-kind]"); if (b) setKind(b.dataset.kind); });
+  $("reportBtn").onclick = () => { setKind("closure"); setReporting(true); };
+  const legJam = $("legJam");
+  const syncLeg = () => legJam.classList.toggle("off", !showJams);
+  legJam.onclick = () => { showJams = !showJams; try { localStorage.setItem("wm_jams", showJams ? "1" : "0"); } catch (e) {} syncLeg(); render(); toast(showJams ? "عم نعرض الزحمة 🚗" : "خبّينا الزحمة"); };
+  syncLeg();
   $("cancelReport").onclick = () => setReporting(false);
   $("useMyLoc").onclick = () => locate();
   $("submitReport").onclick = async () => {
@@ -239,10 +262,10 @@
     const c = map.getCenter();
     const btn = $("submitReport"); btn.disabled = true;
     try {
-      const id = await api.report({ lat: c.lat, lng: c.lng, place: $("placeInput").value.trim(), note: $("noteInput").value.trim(), direction: $("dirInput").value, cause: $("causeInput").value });
+      const id = await api.report({ lat: c.lat, lng: c.lng, place: $("placeInput").value.trim(), note: $("noteInput").value.trim(), direction: $("dirInput").value, cause: repKind === "jam" ? "" : $("causeInput").value, kind: repKind });
       rememberVote(id, "closed");
       $("noteInput").value = ""; $("dirInput").value = ""; $("causeInput").value = ""; delete $("placeInput").dataset.touched;
-      setReporting(false); toast("وصل البلاغ، شكراً إلك! 🙏");
+      setReporting(false); toast("وصل البلاغ، شكراً إلك! 🙏"); if (repKind === "jam" && !showJams) { showJams = true; try { localStorage.setItem("wm_jams", "1"); } catch (e) {} syncLeg(); }
       openPopupId = id; await refresh();
     } catch (e) {
       const m = String(e.message);

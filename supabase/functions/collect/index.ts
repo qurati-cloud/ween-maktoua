@@ -19,6 +19,11 @@ const has = (t, words) => words.some(w => t.includes(norm(w)));
 const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const B = `[\\s،,.؛:\\-()«»"'/–—⬥•]`;
 let PLACE_RES = [];
+// زحمة سير: كلمات الزحمة، وبدون كلمات "انفكت/خفّت"
+const JAM = ["زحمة", "ازدحام", "اكتظاظ", "سير بطيء", "السير بطيء", "حركة سير كثيفة", "حركة المرور كثيفة", "كثافة سير", "كثافة في السير", "traffic jam", "heavy traffic", "congestion", "embouteillage"];
+const JAM_OVER = ["خفت", "خفّت", "انفكت", "زالت", "سالك", "انسيابي", "طبيعي", "فكت", "cleared", "flowing", "fluide"];
+export function isJam(text) { const t = norm(text); return has(t, JAM) && !has(t, JAM_OVER); }
+
 export function setPlaces(WM_PLACES) {
   PLACE_RES = WM_PLACES.flatMap(p => [p[0], ...p[4]].map(name => {
   const n = norm(name);
@@ -118,6 +123,11 @@ export function extract(text) {
   let curCause = findCause(text.split("\n")[0]); // العنوان: "الطرقات المقطوعة بسبب الثلوج"
   for (const line of text.split(/\n|⬥|•|;|؛/)) {
     const own = classify(line);
+    if (own !== "closed" && !/^[^\n]{0,30}:\s*$/.test(line.trim()) && isJam(line)) {
+      let jp = findPlaces(line); if (jp.length > 1 && jp.some(p => !BIG.includes(p[0]))) jp = jp.filter(p => !BIG.includes(p[0]));
+      for (const p of jp) out.set("jam|" + p[0], { place: p, kind: "jam", direction: findDirection(line), detail: [], cause: null });
+      continue;
+    }
     if (own) current = own;
     const ownCause = findCause(line); if (ownCause) curCause = ownCause;
     if (!current) continue;
@@ -199,7 +209,20 @@ async function save(sb, it, place, kind, direction = null, detail = [], cause = 
   const noteOf = list => list.length ? ("📍 " + list.join(" · ")).slice(0, 160) : null;
   const when = it.date.toISOString();
   // في نقطة لنفس المكان؟ منزيد صوت "الأخبار" عليها بدل نقطة جديدة
-  const existing = await sb(`live_reports?select=id,note,cause&place=eq.${encodeURIComponent(place[0])}&order=last_activity.desc&limit=1`);
+  if (kind === "jam") {
+    const since = new Date(Date.now() - 2 * 3600e3).toISOString();
+    const jamNow = await sb(`live_reports?select=id&kind=eq.jam&place=eq.${encodeURIComponent(place[0])}&last_activity=gt.${since}&limit=1`);
+    if (jamNow && jamNow.length) return null; // في زحمة مسجلة لنفس المكان
+    const ref = (await sha1(it.id + "|" + place[0] + "|jam")) + " " + it.from;
+    const seen = await sb(`reports?select=id&source_ref=eq.${encodeURIComponent(ref)}&limit=1`);
+    if (seen && seen.length) return null;
+    await sb("reports", {
+      method: "POST", headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({ lat: place[1], lng: place[2], place: place[0], source: "news", source_ref: ref, created_at: when, direction, kind: "jam" })
+    });
+    return "jam";
+  }
+  const existing = await sb(`live_reports?select=id,note,cause&kind=eq.closure&place=eq.${encodeURIComponent(place[0])}&order=last_activity.desc&limit=1`);
   if (kind === "closed") {
     if (existing && existing.length) {
       await sb("votes?on_conflict=report_id,device_id", {
@@ -254,7 +277,7 @@ export async function collect({ sources, supabaseUrl, serviceKey, dry = false, l
   ];
   const items = (await Promise.all(jobs)).flat();
   const cutoff = Date.now() - maxAgeHours * 3600e3;
-  let added = 0, confirmed = 0, opened = 0;
+  let added = 0, confirmed = 0, opened = 0, jams = 0;
 
   for (const it of items) {
     const t = it.date.getTime();
@@ -264,11 +287,11 @@ export async function collect({ sources, supabaseUrl, serviceKey, dry = false, l
       if (dry) continue;
       try {
         const r = await save(sb, it, place, kind, direction, detail, cause);
-        if (r === "added") added++; else if (r === "confirmed") confirmed++; else if (r === "opened") opened++;
+        if (r === "added") added++; else if (r === "confirmed") confirmed++; else if (r === "opened") opened++; else if (r === "jam") jams++;
       } catch (e) { log("خطأ بالحفظ (" + place[0] + "): " + e.message); }
     }
   }
-  const summary = { items: items.length, added, confirmed, opened };
+  const summary = { items: items.length, added, confirmed, opened, jams };
   log(`خلصنا: ${items.length} خبر، ${added} قطع جديد، ${confirmed} تأكيد، ${opened} انفتح.`);
   return summary;
 }

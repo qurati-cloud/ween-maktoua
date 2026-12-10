@@ -59,16 +59,18 @@
     <span><i class="dot red"></i>مقطوعة</span>
     <span><i class="dot orange"></i>غير مؤكد</span>
     <span><i class="dot green"></i>مفتوحة</span>
+    <span id="legJam" class="leg-jam" role="button" tabindex="0" title="إظهار/إخفاء الزحمة"><i class="dot yellow"></i>زحمة</span>
   </div>
 
   <button id="locateBtn" class="round locate" title="موقعي" aria-label="موقعي">📍</button>
-  <button id="reportBtn" class="fab">＋ في قطع هون</button>
+  <button id="reportBtn" class="fab">＋ بلّغ هون</button>
 
   <!-- وضع اختيار المكان -->
   <div id="crosshair" class="crosshair" hidden>📌</div>
   <div id="reportPanel" class="sheet" hidden>
-    <h2>وين القطع؟</h2>
-    <p class="hint">حرّك الخريطة لحتى يصير الدبوس 📌 على مكان القطع، أو كبوس "موقعي".</p>
+    <div class="seg" id="kindSeg"><button type="button" data-kind="closure" class="on">⛔ قطع طريق</button><button type="button" data-kind="jam">🚗 زحمة سير</button></div>
+    <h2 id="reportTitle">وين القطع؟</h2>
+    <p class="hint" id="reportHint">حرّك الخريطة لحتى يصير الدبوس 📌 على مكان القطع، أو كبوس "موقعي".</p>
     <label>اسم المكان <input id="placeInput" maxlength="120" placeholder="مثلاً: أوتوستراد خلدة"></label>
     <label>الاتجاه
       <select id="dirInput">
@@ -77,7 +79,7 @@
         <option value="باتجاه واحد">باتجاه واحد</option>
       </select>
     </label>
-    <label>السبب (اختياري)
+    <label id="causeLabel">السبب (اختياري)
       <select id="causeInput">
         <option value="">مش معروف</option>
         <option value="snow">❄️ ثلوج</option>
