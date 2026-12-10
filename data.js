@@ -44,7 +44,7 @@
     const open = votes.filter(v => v.value === "open").length;
     const last = votes.slice().sort((a, b) => b.t - a.t)[0];
     return {
-      id: r.id, lat: r.lat, lng: r.lng, place: r.place, note: r.note, source: r.source, direction: r.direction,
+      id: r.id, lat: r.lat, lng: r.lng, place: r.place, note: r.note, source: r.source, direction: r.direction, cause: r.cause,
       created_at: new Date(r.created).toISOString(),
       closed_count: closed, open_count: open,
       last_value: last ? last.value : "closed",
@@ -66,13 +66,13 @@
       return loadLocal().filter(r => r.created > cutoff).map(summarize);
     },
 
-    async report({ lat, lng, place, note, direction }) {
-      if (online) return rpc("create_report", { p_lat: lat, p_lng: lng, p_place: place || "", p_note: note || "", p_device: deviceId(), p_direction: direction || null });
+    async report({ lat, lng, place, note, direction, cause }) {
+      if (online) return rpc("create_report", { p_lat: lat, p_lng: lng, p_place: place || "", p_note: note || "", p_device: deviceId(), p_direction: direction || null, p_cause: cause || null });
       const list = loadLocal();
       const near = list.find(r => Date.now() - r.created < 6 * 3600e3 && Math.abs(r.lat - lat) < 0.003 && Math.abs(r.lng - lng) < 0.0035);
       if (near) { near.votes[deviceId()] = { value: "closed", t: Date.now() }; saveLocal(list); return near.id; }
       const id = "l" + Date.now();
-      list.push({ id, lat, lng, place, note, direction, source: "user", created: Date.now(), votes: { [deviceId()]: { value: "closed", t: Date.now() } } });
+      list.push({ id, lat, lng, place, note, direction, cause, source: "user", created: Date.now(), votes: { [deviceId()]: { value: "closed", t: Date.now() } } });
       saveLocal(list);
       return id;
     },

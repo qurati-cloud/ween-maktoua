@@ -85,6 +85,13 @@
   }
   const LABEL = { closed: T("🔴 مقطوعة"), open: T("🟢 مفتوحة"), unconfirmed: T("🟠 غير مؤكد") };
   const ICON = { closed: "⛔", open: "✅", unconfirmed: "❓" };
+  // سبب القطع: أيقونة صغيرة جنب النقطة (بس لما يكون معروف)
+  const CAUSE = {
+    snow: ["❄️", "بسبب الثلوج"], protest: ["🚧", "بسبب احتجاج"], accident: ["💥", "بسبب حادث"], flood: ["🌊", "بسبب السيول"],
+    landslide: ["⛰️", "بسبب انهيار"], works: ["🛠️", "بسبب أشغال"], fire: ["🔥", "بسبب حريق"]
+  };
+  const causeIcon = r => (r.cause && CAUSE[r.cause]) ? CAUSE[r.cause][0] : "";
+  const causeText = r => (r.cause && CAUSE[r.cause]) ? CAUSE[r.cause][0] + " " + T(CAUSE[r.cause][1]) : "";
 
   function myVotes() { try { return JSON.parse(localStorage.getItem("wm_votes") || "{}"); } catch (e) { return {}; } }
   function rememberVote(id, v) { const m = myVotes(); m[id] = v; try { localStorage.setItem("wm_votes", JSON.stringify(m)); } catch (e) {} }
@@ -96,6 +103,7 @@
     return `<div class="pop">
       <h3>${esc(place)}</h3>
       <div class="status ${st.s}">${LABEL[st.s]}</div>
+      ${causeText(r) ? `<div class="cause-line">${causeText(r)}</div>` : ""}
       ${r.direction ? `<div class="dir">↔️ ${esc(I.dir(r.direction))}</div>` : ""}
       ${r.note ? `<div>${esc(r.note)}</div>` : ""}
       <div class="meta">${T("بلاغات القطع")}: ${arNum(r.closed_count)} · ${T("بلاغات الفتح")}: ${arNum(r.open_count)} · ${T("آخر تحديث")} ${ago(r.last_activity)}<br>${src}</div>
@@ -128,7 +136,7 @@
       visible.push({ r, st });
       const icon = L.divIcon({
         className: "", iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -16],
-        html: `<div class="wm-marker ${st.s}${st.faded ? " faded" : ""}${st.fresh ? " fresh" : ""}">${ICON[st.s]}</div>`
+        html: `<div class="wm-marker ${st.s}${st.faded ? " faded" : ""}${st.fresh ? " fresh" : ""}">${ICON[st.s]}${causeIcon(r) ? `<span class="cause">${causeIcon(r)}</span>` : ""}</div>`
       });
       const m = L.marker([r.lat, r.lng], { icon }).addTo(layer);
       // مسافة فوق لحتى ما تتخبى النافذة ورا البحث والراس
@@ -148,7 +156,7 @@
     ul.innerHTML = visible.map(({ r, st }) => {
       const place = I.placeName(r.place || (nearestPlace(r.lat, r.lng) || [])[0]) || T("مكان على الخريطة");
       return `<li data-id="${r.id}"><div class="wm-marker ${st.s}" style="flex:none;width:30px;height:30px">${ICON[st.s]}</div>
-        <div><b>${esc(place)}</b>${r.note && r.note.startsWith("📍") ? `<div class="meta">${esc(r.note)}</div>` : ""}<div class="meta">${LABEL[st.s]}${r.direction ? " · " + esc(I.dir(r.direction)) : ""} · ${ago(r.last_activity)}</div></div></li>`;
+        <div><b>${esc(place)}</b>${r.note && r.note.startsWith("📍") ? `<div class="meta">${esc(r.note)}</div>` : ""}<div class="meta">${LABEL[st.s]}${causeIcon(r) ? " " + causeIcon(r) : ""}${r.direction ? " · " + esc(I.dir(r.direction)) : ""} · ${ago(r.last_activity)}</div></div></li>`;
     }).join("");
   }
   $("reportList").addEventListener("click", e => {
@@ -178,8 +186,8 @@
     const st = statusOf(r) || { s: r.last_value === "open" ? "open" : "closed" };
     const place = r.place || (nearestPlace(r.lat, r.lng) || [])[0] || "طريق";
     const what = (st.s === "unconfirmed" ? "🟠 " + place + " (غير مؤكد)" : st.s === "open" ? "🟢 " + place + " مفتوحة" : "🔴 " + place + " مقطوعة") + (r.direction ? " " + r.direction : "");
-    if (EN) return `${st.s === "open" ? "🟢 " + I.placeName(place) + " is open" : st.s === "unconfirmed" ? "🟠 " + I.placeName(place) + " (unconfirmed closure)" : "🔴 " + I.placeName(place) + " is closed"}${r.direction ? " (" + I.dir(r.direction) + ")" : ""} (${ago(r.last_activity)})\nSee all road closures in Lebanon live on "Ween Maktoua?":\n${APP_URL}`;
-    return `${what} (${ago(r.last_activity)})\nشوف كل الطرقات المقطوعة بلبنان مباشرة على «وين مقطوعة؟»:\n${APP_URL}`;
+    if (EN) return `${st.s === "open" ? "🟢 " + I.placeName(place) + " is open" : st.s === "unconfirmed" ? "🟠 " + I.placeName(place) + " (unconfirmed closure)" : "🔴 " + I.placeName(place) + " is closed"}${r.direction ? " (" + I.dir(r.direction) + ")" : ""} (${ago(r.last_activity)})\nSee details and all road closures in Lebanon live on "Ween Maktoua?":\n${APP_URL}?r=${r.id}${EN ? "&lang=en" : ""}`;
+    return `${what}${causeIcon(r) ? " " + causeIcon(r) : ""} (${ago(r.last_activity)})\nشوف التفاصيل وكل الطرقات المقطوعة بلبنان مباشرة على «وين مقطوعة؟»:\n${APP_URL}?r=${r.id}`;
   }
   document.addEventListener("click", async e => {
     const b = e.target.closest("button[data-share]"); if (!b) return;
@@ -231,9 +239,9 @@
     const c = map.getCenter();
     const btn = $("submitReport"); btn.disabled = true;
     try {
-      const id = await api.report({ lat: c.lat, lng: c.lng, place: $("placeInput").value.trim(), note: $("noteInput").value.trim(), direction: $("dirInput").value });
+      const id = await api.report({ lat: c.lat, lng: c.lng, place: $("placeInput").value.trim(), note: $("noteInput").value.trim(), direction: $("dirInput").value, cause: $("causeInput").value });
       rememberVote(id, "closed");
-      $("noteInput").value = ""; $("dirInput").value = ""; delete $("placeInput").dataset.touched;
+      $("noteInput").value = ""; $("dirInput").value = ""; $("causeInput").value = ""; delete $("placeInput").dataset.touched;
       setReporting(false); toast("وصل البلاغ، شكراً إلك! 🙏");
       openPopupId = id; await refresh();
     } catch (e) {
@@ -424,7 +432,15 @@
   I.apply();
   $("langBtn").textContent = EN ? "ع" : "EN";
   $("langBtn").onclick = () => I.toggle();
-  refresh();
+  // رابط قطع محدد (?r=ID): بيفتح الخريطة عالنقطة مع النافذة
+  async function openFromLink() {
+    let id = null; try { id = new URLSearchParams(location.search).get("r"); } catch (e) {}
+    if (!id) return;
+    const r = reports.find(x => x.id === id);
+    if (r && statusOf(r)) { map.setView([r.lat, r.lng], 15); openPopupId = id; render(); }
+    else toast("هالقطع ما عاد مبلّغ عنه، هي الخريطة الحالية");
+  }
+  refresh().then(openFromLink);
   setInterval(refresh, (C.REFRESH_SECONDS || 30) * 1000);
   setInterval(render, 60 * 1000); // لتحديث "من قديش" والبهتان
 })();

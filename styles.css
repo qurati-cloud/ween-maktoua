@@ -200,3 +200,8 @@ html[dir="ltr"] body { font-family: "Segoe UI", Roboto, Arial, sans-serif; }
 .arrow-bob { animation: arrowBob 1s ease-in-out infinite; }
 @keyframes sharePulse { 50% { transform: scale(1.12); } }
 @keyframes arrowBob { 50% { transform: translateY(5px); } }
+
+.wm-marker { position: relative; }
+.wm-marker .cause { position: absolute; right: -7px; bottom: -7px; width: 19px; height: 19px; border-radius: 50%;
+  background: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.4); line-height: 1; }
+.pop .cause-line { font-size: 13px; margin-bottom: 2px; }

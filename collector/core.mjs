@@ -60,6 +60,22 @@ export function findDirection(text) {
   return null;
 }
 
+// ---- سبب القطع: ثلج، مظاهرة، حادث… (بس لما الكلمة واضحة، وإلا بنتركه فاضي ولا ننحزّر) ----
+const CAUSES = [
+  ["snow", /ثلج|ثلوج|ثلجي|جليد|صقيع|snow|neige/i],
+  ["protest", /محتج|احتجاج|مظاهر|اعتصام|حراك|إطارات مشتعلة|اطارات مشتعلة|بالإطارات|بالاطارات|protest|burning tires|manifest/i],
+  ["accident", /حادث|تصادم|اصطدام|انقلاب|accident|crash|collision/i],
+  ["flood", /سيول|فيضان|تجمع (?:ل)?المياه|مياه الأمطار|مياه الامطار|غمر|flood|inond/i],
+  ["landslide", /انهيار|انجراف|انزلاق|سقوط (?:صخور|أتربة|اتربة)|landslide|éboulement/i],
+  ["works", /أشغال|اشغال|ورشة|صيانة|تزفيت|حفرة|هبوط|works|maintenance|travaux/i],
+  ["fire", /حريق|حرائق|اشتعال|fire\b|incendie/i]
+];
+export function findCause(text) {
+  const t = norm(text);
+  for (const [k, re] of CAUSES) if (re.test(t)) return k;
+  return null;
+}
+
 // ---- تفاصيل المكان: "بيروت: رياض الصلح، طلعة المقاصد، ساحة أبي شاكر" → التفاصيل بتنعرض مع النقطة ----
 const HEADS = "ساحة|طلعة|نزلة|مستديرة|دوار|جسر|نفق|تقاطع|مفرق|محلة|شارع|كورنيش|مدخل|مخرج|اوتوستراد|أوتوستراد|سنتر|محطة";
 const PREPS = "عند|قرب|بالقرب من|مقابل|أمام|امام|محيط";
@@ -96,9 +112,11 @@ export function findDetails(line, skipNames = []) {
 export function extract(text) {
   const out = new Map();
   let current = classify(text);
+  let curCause = findCause(text.split("\n")[0]); // العنوان: "الطرقات المقطوعة بسبب الثلوج"
   for (const line of text.split(/\n|⬥|•|;|؛/)) {
     const own = classify(line);
     if (own) current = own;
+    const ownCause = findCause(line); if (ownCause) curCause = ownCause;
     if (!current) continue;
     if (/^[^\n]{0,30}:\s*$/.test(line.trim())) continue; // عنوان منطقة متل "Tripoli:"
     let places = findPlaces(line);
@@ -109,7 +127,7 @@ export function extract(text) {
     for (const p of places) {
       const prev = out.get(p[0]);
       const detail = [...new Set([...(prev?.detail || []), ...det.filter(d => !names.some(n => d.includes(n)))])].slice(0, 6);
-      out.set(p[0], { place: p, kind: current, direction: dir, detail });
+      out.set(p[0], { place: p, kind: current, direction: dir, detail, cause: current === "closed" ? curCause : null });
     }
   }
   return [...out.values()];
@@ -174,17 +192,18 @@ function makeSb(url, key) {
   };
 }
 
-async function save(sb, it, place, kind, direction = null, detail = []) {
+async function save(sb, it, place, kind, direction = null, detail = [], cause = null) {
   const noteOf = list => list.length ? ("📍 " + list.join(" · ")).slice(0, 160) : null;
   const when = it.date.toISOString();
   // في نقطة لنفس المكان؟ منزيد صوت "الأخبار" عليها بدل نقطة جديدة
-  const existing = await sb(`live_reports?select=id,note&place=eq.${encodeURIComponent(place[0])}&order=last_activity.desc&limit=1`);
+  const existing = await sb(`live_reports?select=id,note,cause&place=eq.${encodeURIComponent(place[0])}&order=last_activity.desc&limit=1`);
   if (kind === "closed") {
     if (existing && existing.length) {
       await sb("votes?on_conflict=report_id,device_id", {
         method: "POST", headers: { Prefer: "resolution=ignore-duplicates" },
         body: JSON.stringify({ report_id: existing[0].id, device_id: "news-bot-0001", value: "closed", created_at: when })
       });
+      if (cause && !existing[0].cause) await sb(`reports?id=eq.${existing[0].id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ cause }) });
       if (detail.length) {
         const old = existing[0].note;
         if (!old || old.startsWith("📍 ")) {
@@ -200,7 +219,7 @@ async function save(sb, it, place, kind, direction = null, detail = []) {
     if (seen && seen.length) return null; // نفس الخبر انحفظ قبل (والنقطة يمكن انشالت أو خلص وقتها)
     await sb("reports", {
       method: "POST", headers: { Prefer: "return=minimal" },
-      body: JSON.stringify({ lat: place[1], lng: place[2], place: place[0], source: "news", source_ref: ref, created_at: when, direction, note: noteOf(detail) })
+      body: JSON.stringify({ lat: place[1], lng: place[2], place: place[0], source: "news", source_ref: ref, created_at: when, direction, note: noteOf(detail), cause })
     });
     return "added";
   }
@@ -237,11 +256,11 @@ export async function collect({ sources, supabaseUrl, serviceKey, dry = false, l
   for (const it of items) {
     const t = it.date.getTime();
     if (!(t > cutoff) || t > Date.now() + 600e3) continue;
-    for (const { place, kind, direction, detail } of extract(it.text)) {
-      log(kind + " " + place[0] + (detail?.length ? " [" + detail.join(" · ") + "]" : "") + " ← " + it.from);
+    for (const { place, kind, direction, detail, cause } of extract(it.text)) {
+      log(kind + " " + place[0] + (cause ? " {" + cause + "}" : "") + (detail?.length ? " [" + detail.join(" · ") + "]" : "") + " ← " + it.from);
       if (dry) continue;
       try {
-        const r = await save(sb, it, place, kind, direction, detail);
+        const r = await save(sb, it, place, kind, direction, detail, cause);
         if (r === "added") added++; else if (r === "confirmed") confirmed++; else if (r === "opened") opened++;
       } catch (e) { log("خطأ بالحفظ (" + place[0] + "): " + e.message); }
     }

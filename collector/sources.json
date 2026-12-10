@@ -13,6 +13,10 @@
   ],
   "telegram": [
     "LebUpdate",
-    "LebanonOSINT"
+    "LebanonOSINT",
+    "MTVLebanonNews",
+    "LBCI_NEWS",
+    "Aljadeed_news",
+    "LebanonDebate"
   ]
 }
