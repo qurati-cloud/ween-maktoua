@@ -1,5 +1,5 @@
 // Service worker: بيخلي التطبيق يفتح بسرعة ويتثبت. الداتا دايماً من الإنترنت.
-const CACHE = "wm-v7";
+const CACHE = "wm-v8";
 const SHELL = ["./", "manifest.webmanifest", "icons/logo-mark.png", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -35,7 +35,7 @@ self.addEventListener("notificationclick", e => {
   e.notification.close();
   const url = (e.notification.data && e.notification.data.url) || "./";
   e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
-    for (const c of list) if (c.url.startsWith(self.registration.scope)) return c.focus();
+    for (const c of list) if (c.url.startsWith(self.registration.scope)) return c.focus().then(w => (w && w.navigate) ? w.navigate(url) : w);
     return clients.openWindow(url);
   }));
 });
