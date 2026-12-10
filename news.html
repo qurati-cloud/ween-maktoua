@@ -42,7 +42,7 @@
   (function () {
     const I = WM_I18N, EN = I.lang === "en", T = I.t, api = window.WM_API;
     const $ = id => document.getElementById(id);
-    const esc = s => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const esc = s => String(s || "").replace(/ساحة الشهداء/g, "ساحة البلد").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const arNum = n => EN ? String(n) : String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
     function counted(n, one, two, few, many) {
       if (n === 1) return one; if (n === 2) return two;

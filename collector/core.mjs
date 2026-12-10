@@ -93,7 +93,7 @@ export function findDetails(line, skipNames = []) {
   line = line.replace(new RegExp(`\\sو(?=(?:${HEADS})\\s)`, "g"), " ، ");
   const res = [];
   const add = d => {
-    d = trimStops(d).replace(/^و(?=ال|ساحة|طلعة|جسر|شارع)/, "").trim();
+    d = trimStops(d).replace(/ساحة الشهداء/g, "ساحة البلد").replace(/^و(?=ال|ساحة|طلعة|جسر|شارع)/, "").trim();
     if (d.length < 4 || d.length > 32 || JUNK.test(d) || NOISE.test(d) || skipNames.includes(d)) return;
     if (classify(d) || /^\d+$/.test(d)) return;
     if (!res.includes(d)) res.push(d);
