@@ -20,7 +20,7 @@
   #routeSheet .res{background:#f3f4f6;border-radius:12px;padding:10px;margin:8px 0;font-size:14px;line-height:1.7}
   #routeSheet .warn{color:#b45309}
   #navBar{position:fixed;z-index:1000;inset-inline:8px;top:calc(8px + env(safe-area-inset-top));background:#111827;color:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 4px 16px rgba(0,0,0,.35);display:flex;gap:12px;align-items:center}
-  #navBar .arrow{font-size:34px;line-height:1;min-width:42px;text-align:center}
+  #navBar .arrow{font-size:30px;font-weight:800;line-height:1;width:46px;height:46px;border-radius:12px;background:#2563eb;display:flex;align-items:center;justify-content:center;flex:none}
   #navBar .txt{flex:1;min-width:0}
   #navBar .ins{font-weight:800;font-size:17px;line-height:1.3}
   #navBar .sub{font-size:12px;opacity:.8;margin-top:2px}
@@ -50,7 +50,7 @@
 
   const bar = document.createElement("div");
   bar.id = "navBar"; bar.hidden = true;
-  bar.innerHTML = `<div class="arrow" id="navArrow">⬆️</div><div class="txt"><div class="ins" id="navIns"></div><div class="sub" id="navSub"></div></div><button id="navVoice" aria-label="الصوت">🔊</button><button id="navEnd" class="end">إنهاء</button>`;
+  bar.innerHTML = `<div class="arrow" id="navArrow">↑</div><div class="txt"><div class="ins" id="navIns"></div><div class="sub" id="navSub"></div></div><button id="navVoice" aria-label="الصوت">🔊</button><button id="navEnd" class="end">إنهاء</button>`;
   document.body.appendChild(bar);
 
   // ---------- أدوات جغرافية ----------
@@ -96,7 +96,7 @@
     18: "اتبع المنحدر يمين", 19: "اتبع المنحدر يسار", 20: "اخرج من المخرج اليمين", 21: "اخرج من المخرج اليسار", 22: "كمّل عالمستقيم",
     23: "خليك عاليمين", 24: "خليك عاليسار", 25: "اندمج مع السير", 26: "ادخل الدوّار", 27: "اخرج من الدوّار"
   };
-  const ARROW = { 9: "↗️", 10: "➡️", 11: "↘️", 12: "↩️", 13: "↩️", 14: "↙️", 15: "⬅️", 16: "↖️", 18: "↗️", 19: "↖️", 20: "↗️", 21: "↖️", 23: "↗️", 24: "↖️", 26: "🔄", 27: "🔄", 4: "🏁", 5: "🏁", 6: "🏁" };
+  const ARROW = { 9: "↗", 10: "→", 11: "↘", 12: "↶", 13: "↶", 14: "↙", 15: "←", 16: "↖", 18: "↗", 19: "↖", 20: "↗", 21: "↖", 23: "↗", 24: "↖", 26: "⟳", 27: "⟳", 4: "⚑", 5: "⚑", 6: "⚑" };
   function mText(m) {
     if (m.type === 4 || m.type === 5 || m.type === 6) return m.type === 5 ? "وصلت، الوجهة عاليمين" : m.type === 6 ? "وصلت، الوجهة عاليسار" : "وصلت لوجهتك";
     let t = VERB[m.type] || "كمّل";
@@ -302,7 +302,7 @@
     if (i < 0) i = route.man.length - 1;
     const m = route.man[i], dNext = Math.max(0, route.cum[m.begin_shape_index] - pr.along);
     if (nav.step !== i) { nav.step = i; nav.said = {}; }
-    $("navArrow").textContent = ARROW[m.type] || "⬆️";
+    $("navArrow").textContent = ARROW[m.type] || "↑";
     $("navIns").textContent = (i === route.man.length - 1 && m.type >= 4 && m.type <= 6) ? mText(m) : (dNext < 40 ? mText(m) : "بعد " + fmtDist(dNext) + ": " + mText(m));
     $("navSub").textContent = `${fmtDist(left)} · ${fmtTime(route.time * (left / (route.len || 1)))}`;
     if (dNext < 350 && !nav.said.far && dNext > 120) { nav.said.far = 1; say("بعد " + fmtDist(dNext, true).replace(/\./, " فاصلة ") + "، " + mText(m)); }

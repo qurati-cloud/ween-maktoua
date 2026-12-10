@@ -1,5 +1,5 @@
 // Service worker: بيخلي التطبيق يفتح بسرعة ويتثبت. الداتا دايماً من الإنترنت.
-const CACHE = "wm-v10";
+const CACHE = "wm-v11";
 const SHELL = ["./", "manifest.webmanifest", "icons/logo-mark.png", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", e => {
