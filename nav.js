@@ -102,7 +102,7 @@
     let t = VERB[m.type] || "كمّل";
     if (m.type === 26 && m.roundabout_exit_count) t += " وخود المخرج " + (ORD[m.roundabout_exit_count] || AR(m.roundabout_exit_count));
     const name = (m.street_names || [])[0];
-    if (name && ![4, 5, 6, 26, 27].includes(m.type)) t += " عَ " + name;
+    if (name && ![4, 5, 6, 26, 27].includes(m.type)) t += " على " + name;
     return t;
   }
   function fmtDist(m, digits) {
@@ -224,7 +224,7 @@
       const res = $("routeRes"); show(res, true);
       res.innerHTML = `<b>${esc(dest[2])}</b><br>🛣️ ${fmtDist(route.len)} · ⏱️ ${fmtTime(route.time)}<br>` +
         (route.unavoidable ? `<span class="warn">⚠️ ما لقينا طريق بلا قطع. هيدا أقرب طريق، وممكن يمرّ بنقطة مقطوعة.</span>` :
-          route.avoided ? `✅ تجنّبنا ${AR(route.avoided)} ${route.avoided === 1 ? "نقطة مقطوعة" : route.avoided === 2 ? "نقطتين مقطوعتين" : route.avoided <= 10 ? "نقاط مقطوعة" : "نقطة مقطوعة"} عالطريق` : "✅ ما في قطع معروف عالطريق");
+          route.avoided ? `✅ حسبنا حساب ${route.avoided === 1 ? "نقطة مقطوعة" : route.avoided === 2 ? "نقطتين مقطوعتين" : AR(route.avoided) + (route.avoided <= 10 ? " نقاط مقطوعة" : " نقطة مقطوعة")} بالمنطقة، والطريق بعيد عنها` : "✅ ما في قطع معروف عالطريق");
       show($("navStart"), true);
     } finally { go.disabled = false; go.textContent = "دوّر عالطريق"; }
   }
@@ -245,7 +245,7 @@
   let me = null, wake = null;
   $("navStart").onclick = async () => {
     if (!route) return;
-    show(sheet, false); show(bar, true); show(btn, false);
+    show(sheet, false); show(bar, true); show(btn, false); $("reportBtn").hidden = true;
     nav = { watch: null, off: 0, lastReroute: 0, lastCheck: Date.now(), said: {}, step: -1, rerouting: false };
     say("بلّشنا"); // بيفتح الصوت على الموبايل
     try { wake = await navigator.wakeLock.request("screen"); } catch (e) {}
@@ -254,7 +254,7 @@
   };
   function stop(msg) {
     if (nav && nav.watch != null) navigator.geolocation.clearWatch(nav.watch);
-    nav = null; show(bar, false); show(btn, true);
+    nav = null; show(bar, false); show(btn, true); $("reportBtn").hidden = false;
     try { wake && wake.release(); } catch (e) {}
     try { speechSynthesis.cancel(); } catch (e) {}
     if (me) { map.removeLayer(me); me = null; }
