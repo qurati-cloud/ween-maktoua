@@ -50,7 +50,7 @@ const FB_PAGE = Deno.env.get("FB_PAGE_ID") || "";
 const CAUSE_ICON: Record<string, string> = { snow: "❄️", protest: "🚧", accident: "💥", flood: "🌊", landslide: "⛰️", works: "🛠️", fire: "🔥" };
 function postText(kind: "closed" | "open", place: string, gov: string, dir?: string | null, cause?: string | null, id?: string) {
   const head = (kind === "closed" ? `🔴 مقطوعة: ${place}` : `🟢 انفتحت: ${place}`) + (dir ? ` (${dir})` : "") + (cause && CAUSE_ICON[cause] ? " " + CAUSE_ICON[cause] : "");
-  return `${head}\n📍 ${gov}\n\n🗺️ الخريطة المباشرة: ${APP}${id ? "?r=" + id : ""}\n⚡ Developed by Wamdah: https://wamdah.ca`;
+  return `${head}\n📍 ${gov}\n\n🗺️ الخريطة المباشرة: ${APP}${id ? "?r=" + id : ""}`;
 }
 async function postSocial(text: string) {
   const out: string[] = [];
@@ -104,7 +104,7 @@ Deno.serve(async (req) => {
       const seen = await sb(`social_sent?select=key&key=eq.welcome`);
       if (seen?.length) return new Response(JSON.stringify({ ok: true, welcome: "already" }), { headers: cors });
       await sb("social_sent", { method: "POST", body: JSON.stringify({ key: "welcome" }) });
-      const res = await postSocial(`👋 أهلاً بكم بقناة «وين مقطوعة؟»\nهون بتنزل أخبار قطع وفتح الطرقات بلبنان أول بأول، اوتوماتيكياً.\n\n🗺️ الخريطة المباشرة: ${APP}\n🔔 فعّل إشعارات منطقتك من التطبيق\n⚡ Developed by Wamdah: https://wamdah.ca`);
+      const res = await postSocial(`👋 أهلاً بكم بقناة «وين مقطوعة؟»\nهون بتنزل أخبار قطع وفتح الطرقات بلبنان أول بأول، اوتوماتيكياً.\n\n🗺️ الخريطة المباشرة: ${APP}\n🔔 فعّل إشعارات منطقتك من التطبيق`);
       return new Response(JSON.stringify({ ok: true, welcome: res }), { headers: cors });
     }
     webpush.setVapidDetails("mailto:noreply@wamdah.ca", keys.publicKey, keys.privateKey);
