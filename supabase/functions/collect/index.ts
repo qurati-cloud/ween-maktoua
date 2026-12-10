@@ -75,6 +75,7 @@ function trimStops(phrase) {
   return out.join(" ");
 }
 export function findDetails(line, skipNames = []) {
+  line = line.replace(new RegExp(`\\sو(?=(?:${HEADS})\\s)`, "g"), " ، ");
   const res = [];
   const add = d => {
     d = trimStops(d).replace(/^و(?=ال|ساحة|طلعة|جسر|شارع)/, "").trim();
