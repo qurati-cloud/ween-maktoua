@@ -92,30 +92,38 @@
   // ---------- نصوص عربية للتوجيه ----------
   const ORD = ["", "الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع"];
   const VERB = {
-    1: "ابدأ", 2: "ابدأ", 3: "ابدأ", 7: "كمّل عالمستقيم", 8: "كمّل عالمستقيم", 9: "انعطف قليلاً يمين", 10: "انعطف يمين", 11: "انعطف بحدة يمين",
-    12: "استدر للخلف", 13: "استدر للخلف", 14: "انعطف بحدة يسار", 15: "انعطف يسار", 16: "انعطف قليلاً يسار", 17: "اتبع المنحدر",
-    18: "اتبع المنحدر يمين", 19: "اتبع المنحدر يسار", 20: "اخرج من المخرج اليمين", 21: "اخرج من المخرج اليسار", 22: "كمّل عالمستقيم",
-    23: "خليك عاليمين", 24: "خليك عاليسار", 25: "اندمج مع السير", 26: "ادخل الدوّار", 27: "اخرج من الدوّار"
+    1: "ابدأ السير", 2: "ابدأ السير", 3: "ابدأ السير", 7: "تابع مستقيمًا", 8: "تابع مستقيمًا", 9: "انعطف قليلًا يمينًا", 10: "انعطف يمينًا", 11: "انعطف بحدّةٍ يمينًا",
+    12: "استدر إلى الخلف", 13: "استدر إلى الخلف", 14: "انعطف بحدّةٍ يسارًا", 15: "انعطف يسارًا", 16: "انعطف قليلًا يسارًا", 17: "اتبع المنحدر",
+    18: "اتبع المنحدر يمينًا", 19: "اتبع المنحدر يسارًا", 20: "اسلك المخرج الأيمن", 21: "اسلك المخرج الأيسر", 22: "تابع مستقيمًا",
+    23: "ابقَ على اليمين", 24: "ابقَ على اليسار", 25: "اندمج مع السير", 26: "ادخل الدوّار", 27: "اخرج من الدوّار"
   };
   const ARROW = { 9: "↗", 10: "→", 11: "↘", 12: "↶", 13: "↶", 14: "↙", 15: "←", 16: "↖", 18: "↗", 19: "↖", 20: "↗", 21: "↖", 23: "↗", 24: "↖", 26: "⟳", 27: "⟳", 4: "⚑", 5: "⚑", 6: "⚑" };
   function mText(m) {
-    if (m.type === 4 || m.type === 5 || m.type === 6) return m.type === 5 ? "وصلت، الوجهة عاليمين" : m.type === 6 ? "وصلت، الوجهة عاليسار" : "وصلت لوجهتك";
+    if (m.type === 4 || m.type === 5 || m.type === 6) return m.type === 5 ? "وصلتَ، والوجهة على يمينك" : m.type === 6 ? "وصلتَ، والوجهة على يسارك" : "وصلتَ إلى وجهتك";
     let t = VERB[m.type] || "كمّل";
-    if (m.type === 26 && m.roundabout_exit_count) t += " وخود المخرج " + (ORD[m.roundabout_exit_count] || AR(m.roundabout_exit_count));
+    if (m.type === 26 && m.roundabout_exit_count) t += " ثم اسلك المخرج " + (ORD[m.roundabout_exit_count] || AR(m.roundabout_exit_count));
     const name = (m.street_names || [])[0];
-    if (name && ![4, 5, 6, 26, 27].includes(m.type)) t += " على " + name;
+    if (name && ![4, 5, 6, 26, 27].includes(m.type)) t += " إلى " + name;
     return t;
   }
   function fmtDist(m, digits) {
     const f = digits ? String : AR;
-    if (m < 950) return f(Math.max(10, Math.round(m / 10) * 10)) + " متر";
-    return f((m / 1000).toFixed(1)).replace(".", digits ? "." : "٫") + " كم";
+    if (m < 950) {
+      const n = Math.max(10, Math.round(m / 10) * 10);
+      return f(n) + (n <= 10 ? " أمتار" : n < 100 ? " مترًا" : " متر");
+    }
+    const k = Math.round(m / 100) / 10;
+    if (k === 1) return digits ? "كيلومتر واحد" : "كيلومتر واحد";
+    return f(k.toFixed(1)).replace(".", digits ? "." : "٫") + " كم";
+  }
+  function unit(n, one, two, few, many) {
+    return n === 1 ? one : n === 2 ? two : n <= 10 ? AR(n) + " " + few : AR(n) + " " + many;
   }
   function fmtTime(s) {
     const m = Math.max(1, Math.round(s / 60));
-    if (m < 60) return AR(m) + " دقيقة";
+    if (m < 60) return unit(m, "دقيقة واحدة", "دقيقتان", "دقائق", "دقيقة");
     const h = Math.floor(m / 60), mm = m % 60;
-    return AR(h) + " ساعة" + (mm ? " و" + AR(mm) + " دقيقة" : "");
+    return unit(h, "ساعة واحدة", "ساعتان", "ساعات", "ساعة") + (mm ? " و" + unit(mm, "دقيقة واحدة", "دقيقتان", "دقائق", "دقيقة") : "");
   }
 
   // ---------- حالة ----------
@@ -206,6 +214,10 @@
     }
     return r;
   }
+  function clearRoute() {
+    routeLayers.forEach(l => map.removeLayer(l)); routeLayers = []; route = null; dest = null;
+    show($("routeRes"), false); show($("navStart"), false); $("dstInput").value = "";
+  }
   function draw() {
     routeLayers.forEach(l => map.removeLayer(l)); routeLayers = [];
     if (!route) return;
@@ -248,7 +260,7 @@
     if (!route) return;
     show(sheet, false); show(bar, true); show(btn, false); $("reportBtn").hidden = true;
     nav = { watch: null, off: 0, lastReroute: 0, lastCheck: Date.now(), said: {}, step: -1, rerouting: false };
-    say("بلّشنا"); // بيفتح الصوت على الموبايل
+    say("بدأ التوجيه"); // بيفتح الصوت على الموبايل
     try { wake = await navigator.wakeLock.request("screen"); } catch (e) {}
     nav.watch = navigator.geolocation.watchPosition(onFix, () => toast("فقدنا الموقع"), { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
     update(route.from);
@@ -259,6 +271,7 @@
     try { wake && wake.release(); } catch (e) {}
     try { speechSynthesis.cancel(); } catch (e) {}
     if (me) { map.removeLayer(me); me = null; }
+    clearRoute();
     if (msg) toast(msg, 4000);
   }
   $("navEnd").onclick = () => stop();
@@ -288,14 +301,14 @@
     if (!nav || !route) return;
     const pr = project(route, pos);
     // أبعد من المسار؟
-    if (pr.d > 70) { nav.off++; if (nav.off >= 2 && Date.now() - nav.lastReroute > 15000) return reroute(pos, "طلعت عن الطريق، عم نعيد الحساب"); }
+    if (pr.d > 70) { nav.off++; if (nav.off >= 2 && Date.now() - nav.lastReroute > 15000) return reroute(pos, "خرجتَ عن الطريق، نعيد حساب المسار"); }
     else nav.off = 0;
     // فحص دوري: انقطع طريق قدامنا؟
     if (Date.now() - nav.lastCheck > 45000) {
       nav.lastCheck = Date.now();
       const ahead = route.pts.slice(pr.idx);
       const hit = A.closed().some(r => dist(pos, [r.lat, r.lng]) > 250 && ahead.some((q, i) => i % 3 === 0 && dist(q, [r.lat, r.lng]) < 90));
-      if (hit && Date.now() - nav.lastReroute > 30000) return reroute(pos, "في قطع قدامك، عم نغيّر الطريق");
+      if (hit && Date.now() - nav.lastReroute > 30000) return reroute(pos, "يوجد طريق مقطوع أمامك، نبحث لك عن طريق آخر");
     }
     const total = route.cum[route.cum.length - 1], left = Math.max(0, total - pr.along);
     // المناورة الجاية
@@ -308,7 +321,7 @@
     $("navSub").textContent = `${fmtDist(left)} · ${fmtTime(route.time * (left / (route.len || 1)))}`;
     if (dNext < 350 && !nav.said.far && dNext > 120) { nav.said.far = 1; say("بعد " + fmtDist(dNext, true).replace(/\./, " فاصلة ") + "، " + mText(m)); }
     if (dNext < 70 && !nav.said.near) { nav.said.near = 1; say(mText(m)); }
-    if (left < 35) { say("وصلت لوجهتك"); stop("وصلت 🎉"); }
+    if (left < 35) { say("وصلتَ إلى وجهتك"); stop("وصلتَ 🎉"); }
   }
 
   // إعادة حساب لما نغيّر الوجهة وما نكون بالتوجيه
