@@ -36,3 +36,4 @@ footer .dev { display: inline-flex; align-items: center; gap: 6px; color: var(--
 footer .dev img { width: 20px; height: 20px; }
 footer .links { margin-bottom: 8px; }
 footer .links a { margin: 0 6px; font-weight: 600; }
+.stats[hidden] { display: none; }

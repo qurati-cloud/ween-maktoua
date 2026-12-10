@@ -24,7 +24,7 @@
     <h1 data-en="Advertise with us">أعلن معنا</h1>
     <p class="sub" data-en="Ween Maktoua? is the live road-closures map of Lebanon. People open it before they leave home, so your ad reaches people on the move, at the moment they decide where to go.">«وين مقطوعة؟» هو خريطة قطع الطرقات المباشرة بلبنان. الناس بيفتحوه قبل ما يطلعوا من البيت، يعني إعلانك بيوصل للناس يلي عم يتنقّلوا، بالوقت يلي عم يقرروا وين رايحين.</p>
 
-    <div class="stats">
+    <div class="stats" id="stats" hidden>
       <div class="stat"><b id="sMonth">…</b><span data-en="users in the last 30 days">مستخدم بآخر ٣٠ يوم</span></div>
       <div class="stat"><b id="sWeek">…</b><span data-en="users in the last 7 days">مستخدم بآخر ٧ أيام</span></div>
       <div class="stat"><b id="sInstalls">…</b><span data-en="app installs">تثبيت للتطبيق</span></div>
@@ -39,7 +39,6 @@
         <li><b>منشور ممَوَّل</b> على صفحاتنا بتلغرام وفيسبوك وإنستغرام.</li>
         <li><b>إعلان جنب زر «طريق بديل»</b>: لما حدا يلاقي الطريق مقطوعة ويدوّر على طريق تاني، بيشوف إعلانك.</li>
       </ul>
-      <p class="muted" style="color:var(--muted);font-size:14px" data-en="Numbers on this page update automatically from the app.">الأرقام بهالصفحة بتتحدث أوتوماتيك من التطبيق.</p>
     </div>
 
     <div class="card" style="text-align:center">
@@ -71,7 +70,9 @@
     $("langBtn").onclick = () => I.toggle();
     const msg = EN ? "Hi, I'd like to advertise on Ween Maktoua?" : "مرحبا، بدي أعلن على وين مقطوعة؟";
     $("waBtn").href = `https://wa.me/${C.ADS_WHATSAPP || "96181571456"}?text=${encodeURIComponent(msg)}`;
-    api.publicStats().then(s => {
+    // الأرقام مخفية لحد ما تكبر: لإظهارها حط SHOW_AD_STATS: true بـ config.js
+    if (C.SHOW_AD_STATS) $("stats").hidden = false;
+    if (C.SHOW_AD_STATS) api.publicStats().then(s => {
       s = Array.isArray(s) ? s[0] : s; s = s || {};
       $("sMonth").textContent = num(s.users_month); $("sWeek").textContent = num(s.users_week);
       $("sInstalls").textContent = num(s.installs); $("sPush").textContent = num(s.push_subs);
