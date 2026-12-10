@@ -259,10 +259,16 @@
       deferredPrompt = null;
       if (outcome === "accepted") $("installBtn").hidden = true;
     } else if (isIOS) {
+      const notSafari = /crios|fxios|edgios|opios|instagram|fban|fbav|line\//i.test(navigator.userAgent);
+      $("iosOther").hidden = !notSafari;
       $("iosSheet").hidden = false;
     } else {
       toast("افتح الموقع بـ Chrome وكبوس ⋮ بعدين \"تثبيت التطبيق\"", 4000);
     }
+  };
+  $("copyLink").onclick = async () => {
+    try { await navigator.clipboard.writeText("https://ween.wamdah.ca"); toast("اننسخ الرابط ✅"); }
+    catch (e) { toast("ween.wamdah.ca"); }
   };
   $("closeIos").onclick = () => ($("iosSheet").hidden = true);
   window.addEventListener("appinstalled", () => { $("installBtn").hidden = true; api.event("install"); toast("تثبّت التطبيق 🎉"); });
