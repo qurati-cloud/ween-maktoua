@@ -37,7 +37,7 @@
     "فيسبوك": "Facebook", "إنستغرام": "Instagram", "تلغرام": "Telegram", "تابعنا: ": "Follow us: ",
     "كل لبنان": "All Lebanon", "بيروت": "Beirut", "جبل لبنان": "Mount Lebanon", "الشمال": "North",
     "عكار": "Akkar", "البقاع": "Bekaa", "بعلبك الهرمل": "Baalbek-Hermel", "الجنوب": "South", "النبطية": "Nabatieh",
-    "🔴 مقطوعة": "🔴 Closed", "🟢 مفتوحة": "🟢 Open",
+    "🔴 مقطوعة": "🔴 Closed", "🟠 غير مؤكد": "🟠 Unconfirmed", "غير مؤكد": "Unconfirmed", "🟢 مفتوحة": "🟢 Open",
     "📰 من الأخبار": "📰 From the news", "✔️ من فريق التطبيق": "✔️ From the app team", "👥 من الناس": "👥 From people",
     "مكان على الخريطة": "Spot on the map", "طريق": "Road",
     "📤 شارك عالواتساب": "📤 Share on WhatsApp", "🧭 دوّر على طريق بديل": "🧭 Find another route",

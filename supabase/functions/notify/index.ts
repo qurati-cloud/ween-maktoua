@@ -72,9 +72,10 @@ async function postSocial(text: string) {
 async function socialRound() {
   if (!TG_TOKEN && !(FB_TOKEN && FB_PAGE)) return { social: "off" };
   const since = new Date(Date.now() - 15 * 60e3).toISOString();
-  const closed = await sb(`live_reports?select=id,lat,lng,place,direction,last_value,created_at&created_at=gt.${since}&last_value=eq.closed`) || [];
+  const closed = await sb(`live_reports?select=id,lat,lng,place,direction,source,closed_count,last_value,created_at&created_at=gt.${since}&last_value=eq.closed`) || [];
   const opened = await sb(`live_reports?select=id,lat,lng,place,direction,last_value,last_activity&last_activity=gt.${since}&last_value=eq.open`) || [];
-  const items = [...closed.map((r: any) => ({ key: "c-" + r.id, kind: "closed" as const, r })), ...opened.map((r: any) => ({ key: "o-" + r.id, kind: "open" as const, r }))];
+  const confirmed = (r: any) => r.source !== "user" || r.closed_count >= 2; // بلاغ واحد من الناس = غير مؤكد، ما منعلن عنه
+  const items = [...closed.filter(confirmed).map((r: any) => ({ key: "c-" + r.id, kind: "closed" as const, r })), ...opened.map((r: any) => ({ key: "o-" + r.id, kind: "open" as const, r }))];
   if (!items.length) return { social: 0 };
   const done = await sb(`social_sent?select=key&key=in.(${items.map(i => `"${i.key}"`).join(",")})`) || [];
   const doneSet = new Set(done.map((d: any) => d.key));
@@ -111,11 +112,11 @@ Deno.serve(async (req) => {
 
     // قطع جديد بآخر 15 دقيقة، لسّا مقطوع، وما انبعتلو إشعار
     const since = new Date(Date.now() - 15 * 60e3).toISOString();
-    const fresh = await sb(`live_reports?select=id,lat,lng,place,direction,last_value,created_at&created_at=gt.${since}&last_value=eq.closed`);
+    const fresh = await sb(`live_reports?select=id,lat,lng,place,direction,source,closed_count,last_value,created_at&created_at=gt.${since}&last_value=eq.closed`);
     if (!fresh?.length) return new Response(JSON.stringify({ ok: true, sent: 0, ...social }), { headers: cors });
     const done = await sb(`push_sent?select=report_id&report_id=in.(${fresh.map((r: any) => r.id).join(",")})`);
     const doneSet = new Set((done || []).map((d: any) => d.report_id));
-    const todo = fresh.filter((r: any) => !doneSet.has(r.id));
+    const todo = fresh.filter((r: any) => !doneSet.has(r.id) && (r.source !== "user" || r.closed_count >= 2));
     if (!todo.length) return new Response(JSON.stringify({ ok: true, sent: 0, ...social }), { headers: cors });
 
     const subs = await sb("push_subs?select=endpoint,p256dh,auth,regions");

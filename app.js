@@ -78,10 +78,12 @@
     const age = (Date.now() - new Date(r.last_activity)) / HOUR;
     if (r.last_value === "open") return age > C.OPEN_VISIBLE_HOURS ? null : { s: "open", faded: false };
     if (age > C.HIDE_AFTER_HOURS) return null;
+    // بلاغ واحد من الناس = غير مؤكد (برتقالي)، ٢ وأكتر أو من الأخبار/الفريق = مقطوعة (أحمر)
+    if (r.source === "user" && r.closed_count < 2) return { s: "unconfirmed", faded: age > C.FADE_AFTER_HOURS, fresh: false };
     return { s: "closed", faded: age > C.FADE_AFTER_HOURS, fresh: age < 0.5 };
   }
-  const LABEL = { closed: T("🔴 مقطوعة"), open: T("🟢 مفتوحة") };
-  const ICON = { closed: "⛔", open: "✅" };
+  const LABEL = { closed: T("🔴 مقطوعة"), open: T("🟢 مفتوحة"), unconfirmed: T("🟠 غير مؤكد") };
+  const ICON = { closed: "⛔", open: "✅", unconfirmed: "❓" };
 
   function myVotes() { try { return JSON.parse(localStorage.getItem("wm_votes") || "{}"); } catch (e) { return {}; } }
   function rememberVote(id, v) { const m = myVotes(); m[id] = v; try { localStorage.setItem("wm_votes", JSON.stringify(m)); } catch (e) {} }
@@ -174,8 +176,8 @@
   function shareText(r) {
     const st = statusOf(r) || { s: r.last_value === "open" ? "open" : "closed" };
     const place = r.place || (nearestPlace(r.lat, r.lng) || [])[0] || "طريق";
-    const what = (st.s === "open" ? "🟢 " + place + " مفتوحة" : "🔴 " + place + " مقطوعة") + (r.direction ? " " + r.direction : "");
-    if (EN) return `${st.s === "open" ? "🟢 " + I.placeName(place) + " is open" : "🔴 " + I.placeName(place) + " is closed"}${r.direction ? " (" + I.dir(r.direction) + ")" : ""} (${ago(r.last_activity)})\nSee all road closures in Lebanon live on "Ween Maktoua?":\n${APP_URL}`;
+    const what = (st.s === "unconfirmed" ? "🟠 " + place + " (غير مؤكد)" : st.s === "open" ? "🟢 " + place + " مفتوحة" : "🔴 " + place + " مقطوعة") + (r.direction ? " " + r.direction : "");
+    if (EN) return `${st.s === "open" ? "🟢 " + I.placeName(place) + " is open" : st.s === "unconfirmed" ? "🟠 " + I.placeName(place) + " (unconfirmed closure)" : "🔴 " + I.placeName(place) + " is closed"}${r.direction ? " (" + I.dir(r.direction) + ")" : ""} (${ago(r.last_activity)})\nSee all road closures in Lebanon live on "Ween Maktoua?":\n${APP_URL}`;
     return `${what} (${ago(r.last_activity)})\nشوف كل الطرقات المقطوعة بلبنان مباشرة على «وين مقطوعة؟»:\n${APP_URL}`;
   }
   document.addEventListener("click", async e => {
