@@ -62,6 +62,37 @@ export function findDirection(text) {
   return null;
 }
 
+// ---- تفاصيل المكان: "بيروت: رياض الصلح، طلعة المقاصد، ساحة أبي شاكر" → التفاصيل بتنعرض مع النقطة ----
+const HEADS = "ساحة|طلعة|نزلة|مستديرة|دوار|جسر|نفق|تقاطع|مفرق|محلة|شارع|كورنيش|مدخل|مخرج|اوتوستراد|أوتوستراد|سنتر|محطة";
+const PREPS = "عند|قرب|بالقرب من|مقابل|أمام|امام|محيط";
+const STOP = /^(و|في|من|على|إلى|الى|باتجاه|بالاتجاهين|بسبب|نتيجة|بعد|اثر|إثر|حيث|حتى|لمسافة|الذي|التي|مقطوع\S*|مقطوعة|مغلق\S*|مسدود\S*|سالك\S*|مفتوح\S*|بالاتجاه|ال)$/;
+const JUNK = /^(تم|يتم|بسبب|نتيجة|حاليا|حالياً|اليوم|الآن|الان|عاجل|مباشر|اخبار|أخبار|شاهد|بالصور|بالفيديو)/;
+const HEAD_RE = new RegExp(`(?:^|[\\s،,:(\\-–])و?((?:${HEADS})\\s+[^\\s،,.؛:()\\n]+(?:\\s+[^\\s،,.؛:()\\n]+)?)`, "g");
+const PREP_RE = new RegExp(`(?:^|[\\s،,:(])(?:${PREPS})\\s+((?:ال)?[^\\s،,.؛:()\\n]+(?:\\s+(?:ال)?[^\\s،,.؛:()\\n]+)?)`, "g");
+function trimStops(phrase) {
+  const w = phrase.trim().split(/\s+/); const out = [];
+  for (let i = 0; i < w.length; i++) { if (i > 0 && STOP.test(w[i])) break; out.push(w[i]); }
+  return out.join(" ");
+}
+export function findDetails(line, skipNames = []) {
+  const res = [];
+  const add = d => {
+    d = trimStops(d).replace(/^و(?=ال|ساحة|طلعة|جسر|شارع)/, "").trim();
+    if (d.length < 4 || d.length > 32 || JUNK.test(d) || skipNames.includes(d)) return;
+    if (classify(d) || /^\d+$/.test(d)) return;
+    if (!res.includes(d)) res.push(d);
+  };
+  // لائحة بعد نقطتين: "في بيروت: أ، ب، ج"
+  const colon = line.match(/[:：]\s*(.+)$/);
+  if (colon) {
+    const segs = colon[1].split(/[،,]|\s[-–]\s/).map(x => x.trim()).filter(Boolean);
+    if (segs.length >= 2 && segs.length <= 8 && segs.every(x => x.split(/\s+/).length <= 4)) segs.forEach(add);
+  }
+  let m; HEAD_RE.lastIndex = 0; while ((m = HEAD_RE.exec(line))) add(m[1]);
+  PREP_RE.lastIndex = 0; while ((m = PREP_RE.exec(line))) if (!new RegExp(`^(?:${HEADS})\\s`).test(m[1])) add(m[1]);
+  return res.filter(d => !res.some(o => o !== d && o.startsWith(d))).slice(0, 6);
+}
+
 // الخبر غالباً فيه لائحة مناطق. منقسمه أسطر، وكل سطر بياخد حالته أو حالة العنوان يلي قبله.
 export function extract(text) {
   const out = new Map();
@@ -74,7 +105,13 @@ export function extract(text) {
     let places = findPlaces(line);
     if (places.length > 1 && places.some(p => !BIG.includes(p[0]))) places = places.filter(p => !BIG.includes(p[0])); // الأدق أحسن من اسم المدينة
     const dir = findDirection(line);
-    for (const p of places) out.set(p[0], { place: p, kind: current, direction: dir });
+    const names = places.map(p => p[0]);
+    const det = current === "closed" ? findDetails(line, names) : [];
+    for (const p of places) {
+      const prev = out.get(p[0]);
+      const detail = [...new Set([...(prev?.detail || []), ...det.filter(d => !names.some(n => d.includes(n)))])].slice(0, 6);
+      out.set(p[0], { place: p, kind: current, direction: dir, detail });
+    }
   }
   return [...out.values()];
 }
@@ -138,16 +175,25 @@ function makeSb(url, key) {
   };
 }
 
-async function save(sb, it, place, kind, direction = null) {
+async function save(sb, it, place, kind, direction = null, detail = []) {
+  const noteOf = list => list.length ? ("📍 " + list.join(" · ")).slice(0, 160) : null;
   const when = it.date.toISOString();
   // في نقطة لنفس المكان؟ منزيد صوت "الأخبار" عليها بدل نقطة جديدة
-  const existing = await sb(`live_reports?select=id&place=eq.${encodeURIComponent(place[0])}&order=last_activity.desc&limit=1`);
+  const existing = await sb(`live_reports?select=id,note&place=eq.${encodeURIComponent(place[0])}&order=last_activity.desc&limit=1`);
   if (kind === "closed") {
     if (existing && existing.length) {
       await sb("votes?on_conflict=report_id,device_id", {
         method: "POST", headers: { Prefer: "resolution=ignore-duplicates" },
         body: JSON.stringify({ report_id: existing[0].id, device_id: "news-bot-0001", value: "closed", created_at: when })
       });
+      if (detail.length) {
+        const old = existing[0].note;
+        if (!old || old.startsWith("📍 ")) {
+          const have = old ? old.slice(2).split(" · ") : [];
+          const merged = [...new Set([...have, ...detail])].slice(0, 6);
+          if (merged.length > have.length) await sb(`reports?id=eq.${existing[0].id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ note: noteOf(merged) }) });
+        }
+      }
       return "confirmed";
     }
     const ref = (await sha1(it.id + "|" + place[0])) + " " + it.from;
@@ -155,7 +201,7 @@ async function save(sb, it, place, kind, direction = null) {
     if (seen && seen.length) return null; // نفس الخبر انحفظ قبل (والنقطة يمكن انشالت أو خلص وقتها)
     await sb("reports", {
       method: "POST", headers: { Prefer: "return=minimal" },
-      body: JSON.stringify({ lat: place[1], lng: place[2], place: place[0], source: "news", source_ref: ref, created_at: when, direction })
+      body: JSON.stringify({ lat: place[1], lng: place[2], place: place[0], source: "news", source_ref: ref, created_at: when, direction, note: noteOf(detail) })
     });
     return "added";
   }
@@ -192,11 +238,11 @@ export async function collect({ sources, supabaseUrl, serviceKey, dry = false, l
   for (const it of items) {
     const t = it.date.getTime();
     if (!(t > cutoff) || t > Date.now() + 600e3) continue;
-    for (const { place, kind, direction } of extract(it.text)) {
-      log(kind + " " + place[0] + " ← " + it.from);
+    for (const { place, kind, direction, detail } of extract(it.text)) {
+      log(kind + " " + place[0] + (detail?.length ? " [" + detail.join(" · ") + "]" : "") + " ← " + it.from);
       if (dry) continue;
       try {
-        const r = await save(sb, it, place, kind, direction);
+        const r = await save(sb, it, place, kind, direction, detail);
         if (r === "added") added++; else if (r === "confirmed") confirmed++; else if (r === "opened") opened++;
       } catch (e) { log("خطأ بالحفظ (" + place[0] + "): " + e.message); }
     }

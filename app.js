@@ -148,7 +148,7 @@
     ul.innerHTML = visible.map(({ r, st }) => {
       const place = I.placeName(r.place || (nearestPlace(r.lat, r.lng) || [])[0]) || T("مكان على الخريطة");
       return `<li data-id="${r.id}"><div class="wm-marker ${st.s}" style="flex:none;width:30px;height:30px">${ICON[st.s]}</div>
-        <div><b>${esc(place)}</b><div class="meta">${LABEL[st.s]}${r.direction ? " · " + esc(I.dir(r.direction)) : ""} · ${ago(r.last_activity)}</div></div></li>`;
+        <div><b>${esc(place)}</b>${r.note && r.note.startsWith("📍") ? `<div class="meta">${esc(r.note)}</div>` : ""}<div class="meta">${LABEL[st.s]}${r.direction ? " · " + esc(I.dir(r.direction)) : ""} · ${ago(r.last_activity)}</div></div></li>`;
     }).join("");
   }
   $("reportList").addEventListener("click", e => {
