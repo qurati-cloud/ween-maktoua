@@ -63,6 +63,7 @@
     const h = Math.round(m / 60);
     return "منذ " + counted(h, "ساعة", "ساعتين", "ساعات", "ساعة");
   }
+  const cleanDir = d => (d && !/السير|لمسافة|الطريق$/.test(d)) ? d : "";
   const esc = s => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   function nearestPlace(lat, lng, maxKm = 6) {
     let best = null, bd = Infinity;
@@ -111,7 +112,7 @@
   let reports = [];
   let openPopupId = null;
   async function refresh() {
-    try { reports = await api.list(); }
+    try { reports = (await api.list()).map(r => ({ ...r, direction: cleanDir(r.direction) })); }
     catch (e) { console.warn(e); toast("ما قدرنا نجيب آخر التحديثات، منرجع نجرب"); return; }
     render();
     if (typeof checkMyRoute === "function") checkMyRoute();

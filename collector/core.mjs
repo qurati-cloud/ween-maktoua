@@ -48,8 +48,13 @@ const BIG = ["بيروت", "طرابلس", "صيدا", "صور", "زحلة", "ب
 // الاتجاه: "بالاتجاهين" أو "باتجاه بيروت"
 export function findDirection(text) {
   if (/بالاتجاهين|في الاتجاهين|الاتجاهين|both directions|dans les deux sens/i.test(text)) return "بالاتجاهين";
-  const m = text.match(/(?:ب|في )?اتجاه\s+([^\s،,.؛:()]+(?:\s+[^\s،,.؛:()]+)?)/);
-  if (m) return ("باتجاه " + m[1]).slice(0, 40);
+  // كلمات عامة ما بتدل على وجهة (باتجاه السير، باتجاه الطريق…)
+  const BAD = /^(السير|الطريق|الشارع|المسار|مسافة|لمسافة|الحركة|الاتجاه|واحد|المقابل|الآخر)$/;
+  const m = text.match(/(?:ب|في )?[اإ]تجاه\s+([^\s،,.؛:()]+)(?:\s+([^\s،,.؛:()]+))?/);
+  if (m && !BAD.test(m[1])) {
+    const second = m[2] && !BAD.test(m[2]) && !/^(ل|في|على|من|بين)/.test(m[2]) ? " " + m[2] : "";
+    return ("باتجاه " + m[1] + second).slice(0, 40);
+  }
   const e = text.match(/(?:towards?|direction of|heading to)\s+([A-Z][\w-]+)/);
   if (e) return ("باتجاه " + e[1]).slice(0, 40);
   return null;
