@@ -20,6 +20,7 @@
   #routeSheet .res{background:#f3f4f6;border-radius:12px;padding:10px;margin:8px 0;font-size:14px;line-height:1.7}
   #routeSheet .warn{color:#b45309}
   #navBar{position:fixed;z-index:1000;inset-inline:8px;top:calc(8px + env(safe-area-inset-top));background:#111827;color:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 4px 16px rgba(0,0,0,.35);display:flex;gap:12px;align-items:center}
+  #navBar[hidden]{display:none}
   #navBar .arrow{font-size:30px;font-weight:800;line-height:1;width:46px;height:46px;border-radius:12px;background:#2563eb;display:flex;align-items:center;justify-content:center;flex:none}
   #navBar .txt{flex:1;min-width:0}
   #navBar .ins{font-weight:800;font-size:17px;line-height:1.3}
