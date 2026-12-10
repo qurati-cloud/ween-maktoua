@@ -38,7 +38,7 @@
     "كل لبنان": "All Lebanon", "بيروت": "Beirut", "جبل لبنان": "Mount Lebanon", "الشمال": "North",
     "عكار": "Akkar", "البقاع": "Bekaa", "بعلبك الهرمل": "Baalbek-Hermel", "الجنوب": "South", "النبطية": "Nabatieh",
     "🔴 مقطوعة": "🔴 Closed", "🟠 غير مؤكد": "🟠 Unconfirmed", "غير مؤكد": "Unconfirmed", "🟢 مفتوحة": "🟢 Open",
-    "📰 من بعض وسائل الأخبار": "📰 From some news outlets", "✔️ من فريق التطبيق": "✔️ From the app team", "👥 من بعض الناس": "👥 From some people",
+    "📰 بعض وسائل الأخبار": "📰 Some news outlets", "✔️ من فريق التطبيق": "✔️ From the app team", "👥 بعض الناس": "👥 Some people",
     "مكان على الخريطة": "Spot on the map", "طريق": "Road",
     "📤 شارك عالواتساب": "📤 Share on WhatsApp", "🧭 دوّر على طريق بديل": "🧭 Find another route",
     "بلاغات القطع": "Closed reports", "بلاغات الفتح": "Open reports", "آخر تحديث": "updated",

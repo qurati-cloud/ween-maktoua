@@ -98,7 +98,7 @@
 
   function popupHtml(r, st) {
     const mine = myVotes()[r.id];
-    const src = T(r.source === "news" ? "📰 من بعض وسائل الأخبار" : r.source === "admin" ? "✔️ من فريق التطبيق" : "👥 من بعض الناس");
+    const src = T(r.source === "news" ? "📰 بعض وسائل الأخبار" : r.source === "admin" ? "✔️ من فريق التطبيق" : "👥 بعض الناس");
     const place = I.placeName(r.place || (nearestPlace(r.lat, r.lng) || [])[0]) || T("مكان على الخريطة");
     return `<div class="pop">
       <h3>${esc(place)}</h3>
