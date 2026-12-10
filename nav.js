@@ -28,7 +28,14 @@
   #navBar button{border:none;border-radius:10px;padding:8px 10px;font:inherit;font-weight:700;background:#374151;color:#fff}
   #navBar .end{background:#dc2626}
   .route-line-casing{pointer-events:none}
-  .me-dot{width:18px;height:18px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 3px rgba(37,99,235,.3)}
+  .me-nav{width:40px;height:40px;position:relative}
+  .me-nav svg{width:40px;height:40px;transition:transform .4s linear;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}
+  #navInfo{position:fixed;z-index:1000;inset-inline:8px;bottom:calc(var(--ad-h) + var(--safe-b) + 8px);background:#fff;border-radius:18px;padding:10px 14px;box-shadow:0 4px 18px rgba(0,0,0,.28);display:flex;align-items:center;gap:12px}
+  #navInfo[hidden]{display:none}
+  #navInfo .big{font-size:22px;font-weight:800;color:#16a34a;line-height:1.1}
+  #navInfo .small{font-size:13px;color:#6b7280;margin-top:2px}
+  #navInfo .grow{flex:1}
+  #navInfo button{border:none;border-radius:12px;padding:10px 12px;font:inherit;font-weight:700;background:#eff6ff;color:#2563eb}
   `;
   document.head.appendChild(css);
 
@@ -53,6 +60,10 @@
   bar.id = "navBar"; bar.hidden = true;
   bar.innerHTML = `<div class="arrow" id="navArrow">↑</div><div class="txt"><div class="ins" id="navIns"></div><div class="sub" id="navSub"></div></div><button id="navVoice" aria-label="الصوت">🔊</button><button id="navEnd" class="end">إنهاء</button>`;
   document.body.appendChild(bar);
+  const info = document.createElement("div");
+  info.id = "navInfo"; info.hidden = true;
+  info.innerHTML = `<div class="grow"><div class="big" id="infoTime"></div><div class="small" id="infoDist"></div></div><button id="navRecenter" hidden>📍 مركزها</button>`;
+  document.body.appendChild(info);
 
   // ---------- أدوات جغرافية ----------
   const R = 6371000, rad = x => x * Math.PI / 180;
@@ -60,6 +71,10 @@
     const dLat = rad(b[0] - a[0]), dLng = rad(b[1] - a[1]);
     const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLng / 2) ** 2;
     return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  function bearing(a, b) {
+    const y = Math.sin(rad(b[1] - a[1])) * Math.cos(rad(b[0])), x = Math.cos(rad(a[0])) * Math.sin(rad(b[0])) - Math.sin(rad(a[0])) * Math.cos(rad(b[0])) * Math.cos(rad(b[1] - a[1]));
+    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
   }
   function decode(str) {
     let i = 0, lat = 0, lng = 0; const out = [];
@@ -258,8 +273,8 @@
   let me = null, wake = null;
   $("navStart").onclick = async () => {
     if (!route) return;
-    show(sheet, false); show(bar, true); show(btn, false); $("reportBtn").hidden = true;
-    nav = { watch: null, off: 0, lastReroute: 0, lastCheck: Date.now(), said: {}, step: -1, rerouting: false };
+    show(sheet, false); show(bar, true); show(info, true); show(btn, false); $("reportBtn").hidden = true;
+    nav = { follow: true, watch: null, off: 0, lastReroute: 0, lastCheck: Date.now(), said: {}, step: -1, rerouting: false };
     say("بدأ التوجيه"); // بيفتح الصوت على الموبايل
     try { wake = await navigator.wakeLock.request("screen"); } catch (e) {}
     nav.watch = navigator.geolocation.watchPosition(onFix, () => toast("فقدنا الموقع"), { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
@@ -267,7 +282,7 @@
   };
   function stop(msg) {
     if (nav && nav.watch != null) navigator.geolocation.clearWatch(nav.watch);
-    nav = null; show(bar, false); show(btn, true); $("reportBtn").hidden = false;
+    nav = null; show(bar, false); show(info, false); show(btn, true); $("reportBtn").hidden = false;
     try { wake && wake.release(); } catch (e) {}
     try { speechSynthesis.cancel(); } catch (e) {}
     if (me) { map.removeLayer(me); me = null; }
@@ -276,12 +291,21 @@
   }
   $("navEnd").onclick = () => stop();
 
+  map.on("dragstart", () => { if (nav && !nav.moving) { nav.follow = false; $("navRecenter").hidden = false; } });
+  $("navRecenter").onclick = () => { if (!nav) return; nav.follow = true; $("navRecenter").hidden = true; if (nav.last) { nav.moving = true; map.setView(nav.last, 17, { animate: true }); } };
+  map.on("moveend", () => { if (nav) nav.moving = false; });
   function onFix(p) {
     if (!nav) return;
     const pos = [p.coords.latitude, p.coords.longitude];
-    if (!me) me = L.marker(pos, { icon: L.divIcon({ className: "", html: '<div class="me-dot"></div>', iconSize: [18, 18] }), interactive: false, zIndexOffset: 1000 }).addTo(map);
+    let hd = p.coords.heading;
+    if ((hd == null || isNaN(hd)) && nav.last && dist(nav.last, pos) > 5) hd = bearing(nav.last, pos);
+    if (hd != null && !isNaN(hd)) nav.heading = hd;
+    if (!nav.last || dist(nav.last, pos) > 5) nav.last = pos;
+    if (!me) me = L.marker(pos, { icon: L.divIcon({ className: "", html: '<div class="me-nav"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="rgba(37,99,235,.18)"/><path d="M20 5 L31 33 L20 27 L9 33 Z" fill="#2563eb" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>', iconSize: [40, 40], iconAnchor: [20, 20] }), interactive: false, zIndexOffset: 1000 }).addTo(map);
     else me.setLatLng(pos);
-    map.setView(pos, Math.max(map.getZoom(), 16), { animate: true });
+    const svg = me.getElement() && me.getElement().querySelector("svg");
+    if (svg && nav.heading != null) svg.style.transform = "rotate(" + nav.heading + "deg)";
+    if (nav.follow) { nav.moving = true; map.setView(pos, Math.max(map.getZoom(), 17), { animate: true }); }
     update(pos);
   }
 
@@ -318,7 +342,13 @@
     if (nav.step !== i) { nav.step = i; nav.said = {}; }
     $("navArrow").textContent = ARROW[m.type] || "↑";
     $("navIns").textContent = (i === route.man.length - 1 && m.type >= 4 && m.type <= 6) ? mText(m) : (dNext < 40 ? mText(m) : "بعد " + fmtDist(dNext) + ": " + mText(m));
-    $("navSub").textContent = `${fmtDist(left)} · ${fmtTime(route.time * (left / (route.len || 1)))}`;
+    const secs = route.time * (left / (route.len || 1));
+    const eta = new Date(Date.now() + secs * 1000);
+    $("infoTime").textContent = fmtTime(secs);
+    $("infoDist").textContent = `${fmtDist(left)} · الوصول ${AR(String(eta.getHours()).padStart(2, "0") + ":" + String(eta.getMinutes()).padStart(2, "0"))}`;
+    $("navSub").textContent = "";
+    // الجزء اللي قطعناه بيختفي، والباقي بيضل أزرق
+    if (routeLayers[1] && routeLayers[0]) { const rest = [pos].concat(route.pts.slice(pr.idx + 1)); routeLayers[0].setLatLngs(rest); routeLayers[1].setLatLngs(rest); }
     if (dNext < 350 && !nav.said.far && dNext > 120) { nav.said.far = 1; say("بعد " + fmtDist(dNext, true).replace(/\./, " فاصلة ") + "، " + mText(m)); }
     if (dNext < 70 && !nav.said.near) { nav.said.near = 1; say(mText(m)); }
     if (left < 35) { say("وصلتَ إلى وجهتك"); stop("وصلتَ 🎉"); }
