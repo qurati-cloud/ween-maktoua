@@ -267,8 +267,9 @@
       deferredPrompt = null;
       if (outcome === "accepted") $("installBtn").hidden = true;
     } else if (isIOS) {
-      const notSafari = /crios|fxios|edgios|opios|instagram|fban|fbav|line\//i.test(navigator.userAgent);
+      const ua = navigator.userAgent; const notSafari = !/safari\//i.test(ua) || /crios|fxios|edgios|opios|instagram|fban|fbav|line\//i.test(ua);
       $("iosOther").hidden = !notSafari;
+      document.querySelectorAll("#iosSheet .ios-bar, #iosSheet .ios-steps").forEach(el => el.hidden = notSafari);
       $("iosSheet").hidden = false;
     } else {
       toast("افتح الموقع بـ Chrome وكبوس ⋮ بعدين \"تثبيت التطبيق\"", 4000);
