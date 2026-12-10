@@ -182,8 +182,9 @@ body.has-banner .search { top: 104px; }
 .chip-x { border: none; background: none; cursor: pointer; font-size: 14px; color: var(--muted); padding: 0 0 0 4px; }
 .pop .dir { font-size: 13px; color: var(--ink); margin-bottom: 2px; }
 .chip.lang { font-weight: 700; min-width: 40px; }
-.news-link { margin-top: 10px; font-size: 14px; }
-.news-link a { font-weight: 700; }
+.social { flex-wrap: wrap; align-items: center; }
+.news-link { flex-basis: 100%; display: flex; justify-content: center; gap: 8px; margin-top: 6px; font-size: 14px; }
+.news-link a { font-weight: 700; white-space: nowrap; }
 html[dir="ltr"] body { font-family: "Segoe UI", Roboto, Arial, sans-serif; }
 @media (max-width: 420px) {
   .top { padding: 0 8px; }

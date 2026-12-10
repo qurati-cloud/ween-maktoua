@@ -414,7 +414,7 @@
     });
     const items = [["facebook", "فيسبوك"], ["instagram", "إنستغرام"], ["telegram", "تلغرام"]].filter(([k]) => S[k]);
     $("socialLinks").innerHTML = (items.length ? T("تابعنا: ") + items.map(([k, l]) => `<a href="${esc(S[k])}" target="_blank" rel="noopener">${T(l)}</a>`).join("") : "")
-      + `<div class="news-link"><a href="news.html">${T("📰 آخر أخبار الطرقات")}</a> · <a href="advertise.html">${EN ? "Advertise" : "أعلن معنا"}</a></div>`;
+      + `<div class="news-link"><a href="news.html">${T("📰 آخر أخبار الطرقات")}</a><a href="advertise.html">${EN ? "Advertise" : "أعلن معنا"}</a></div>`;
   })();
 
   // ---------- الإحصاءات (زيارة) ----------
