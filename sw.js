@@ -1,5 +1,5 @@
 // Service worker: بيخلي التطبيق يفتح بسرعة ويتثبت. الداتا دايماً من الإنترنت.
-const CACHE = "wm-v15";
+const CACHE = "wm-v16";
 const SHELL = ["./", "manifest.webmanifest", "icons/logo-mark.png", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -28,12 +28,14 @@ self.addEventListener("push", e => {
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { title: "وين مقطوعة؟", body: e.data && e.data.text() }; }
   e.waitUntil(self.registration.showNotification(d.title || "وين مقطوعة؟", {
     body: d.body || "", icon: "icons/icon-192.png", badge: "icons/icon-192.png",
-    tag: d.tag, dir: "rtl", lang: "ar", data: { url: d.url || "./" }
+    tag: d.tag, dir: "rtl", lang: "ar", data: { url: d.url || "./" },
+    actions: Array.isArray(d.actions) ? d.actions.slice(0, 2) : [], timestamp: d.ts || Date.now(), renotify: !!d.tag
   }));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();
-  const url = (e.notification.data && e.notification.data.url) || "./";
+  let url = (e.notification.data && e.notification.data.url) || "./";
+  if (e.action === "alt") url += (url.includes("?") ? "&" : "?") + "alt=1";
   e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
     for (const c of list) if (c.url.startsWith(self.registration.scope)) return c.focus().then(w => (w && w.navigate) ? w.navigate(url) : w);
     return clients.openWindow(url);

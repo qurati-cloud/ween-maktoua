@@ -354,6 +354,8 @@
     if (left < 35) { say("وصلتَ إلى وجهتك"); stop("وصلتَ 🎉"); }
   }
 
+  if (/[?&]alt=1/.test(location.search)) setTimeout(() => openSheet("رح نتجنب هالقطع وكل الطرقات المقطوعة. اختار وين رايح."), 2500);
+
   // إعادة حساب لما نغيّر الوجهة وما نكون بالتوجيه
   window.WM_NAV = { open: openSheet };
 })();

@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
 
     // قطع جديد بآخر 15 دقيقة، لسّا مقطوع، وما انبعتلو إشعار
     const since = new Date(Date.now() - 15 * 60e3).toISOString();
-    const fresh = await sb(`live_reports?select=id,lat,lng,place,direction,cause,source,closed_count,last_value,created_at&kind=eq.closure&created_at=gt.${since}&last_value=eq.closed`);
+    const fresh = await sb(`live_reports?select=id,lat,lng,place,note,direction,cause,source,closed_count,last_value,created_at&kind=eq.closure&created_at=gt.${since}&last_value=eq.closed`);
     if (!fresh?.length) return new Response(JSON.stringify({ ok: true, sent: 0, ...social }), { headers: cors });
     const done = await sb(`push_sent?select=report_id&report_id=in.(${fresh.map((r: any) => r.id).join(",")})`);
     const doneSet = new Set((done || []).map((d: any) => d.report_id));
@@ -125,10 +125,20 @@ Deno.serve(async (req) => {
     for (const r of todo) {
       await sb("push_sent", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify({ report_id: r.id }) });
       const gov = govOf(r.lat, r.lng);
+      const causeTxt: Record<string, string> = { snow: "بسبب الثلوج", protest: "بسبب احتجاج", accident: "بسبب حادث", flood: "بسبب السيول", landslide: "بسبب انهيار", works: "بسبب أشغال", fire: "بسبب حريق" };
+      // العنوان قصير، والتفاصيل بالنص: بتظهر لما المستخدم يفتح الإشعار (كبسة طويلة أو سهم التوسيع)
+      const lines = [
+        gov + (r.direction ? " · " + r.direction : ""),
+        r.cause && causeTxt[r.cause] ? (CAUSE_ICON[r.cause] || "") + " " + causeTxt[r.cause] : "",
+        r.note && String(r.note).startsWith("📍") ? r.note : "",
+        r.source === "user" ? "👥 مؤكد من بعض الناس: " + (r.closed_count === 1 ? "بلاغ واحد" : r.closed_count === 2 ? "بلاغان" : String(r.closed_count).replace(/\d/g, (d: string) => "٠١٢٣٤٥٦٧٨٩"[+d]) + (r.closed_count <= 10 ? " بلاغات" : " بلاغًا")) : "📰 من بعض وسائل الأخبار",
+        "🧭 اكبس لتشوف الخريطة أو تطلع طريق بديل",
+      ].filter(Boolean);
       const payload = JSON.stringify({
-        title: "🔴 " + (r.place || "طريق") + " مقطوعة" + (r.direction ? " " + r.direction : "") + (r.cause && CAUSE_ICON[r.cause] ? " " + CAUSE_ICON[r.cause] : ""),
-        body: gov + " · افتح الخريطة لتشوف التفاصيل",
-        url: APP + "?r=" + r.id, tag: "r-" + r.id,
+        title: "🔴 مقطوعة: " + (r.place || "طريق") + (r.cause && CAUSE_ICON[r.cause] ? " " + CAUSE_ICON[r.cause] : ""),
+        body: lines.join("\n"),
+        url: APP + "?r=" + r.id, tag: "r-" + r.id, ts: new Date(r.created_at).getTime(),
+        actions: [{ action: "open", title: "🗺️ الخريطة" }, { action: "alt", title: "🧭 طريق بديل" }],
       });
       for (const s of subs || []) {
         const near = s.regions.some((x: string) => {
