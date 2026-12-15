@@ -26,6 +26,9 @@
     .bars div { flex: 1; background: #E5383B; border-radius: 3px 3px 0 0; min-height: 2px; position: relative; }
     .hidden { opacity: .45; }
     #err { color: #B3121B; }
+    .fld { display: block; margin: 8px 0; font-size: 14px; }
+    .fld input { display: block; width: 100%; margin-top: 4px; box-sizing: border-box; }
+    h4 { margin: 18px 0 4px; }
   </style>
 </head>
 <body>
@@ -65,6 +68,32 @@
         <table><thead><tr><th>المكان</th><th>المصدر</th><th>الوقت</th><th></th></tr></thead><tbody id="rows"></tbody></table>
       </div>
 
+
+      <div class="card">
+        <h3 style="margin-top:0">⚙️ إعدادات الموقع</h3>
+        <p class="muted">التغيير بيظهر عالمستخدمين خلال لحظات (الصفحة بتتحدّث مرة وحدة لما يفتحوها).</p>
+
+        <h4>روابط التواصل</h4>
+        <label class="fld">فيسبوك<input id="sFb" placeholder="https://..."></label>
+        <label class="fld">إنستغرام<input id="sIg" placeholder="https://..."></label>
+        <label class="fld">تلغرام<input id="sTg" placeholder="https://..."></label>
+        <label class="fld">رقم واتساب الإعلانات (بالصيغة الدولية بلا +)<input id="sWa" placeholder="9617xxxxxx" inputmode="numeric"></label>
+        <p class="muted">إذا تركت رابط فاضي، أيقونتو بتبين "قريباً".</p>
+        <button id="saveSocial">احفظ الروابط</button> <span id="msgSocial" class="muted"></span>
+
+        <h4>الإعلان تحت الخريطة</h4>
+        <label class="fld"><span><input type="checkbox" id="adOn" style="width:auto"> فعّل الإعلان</span></label>
+        <label class="fld">نص الإعلان<input id="adText" placeholder="مثلاً: مطعم كذا، خصم ١٠٪"></label>
+        <label class="fld">رابط الإعلان (لما حدا يكبس عليه)<input id="adLink" placeholder="https://..."></label>
+        <label class="fld">رابط صورة (اختياري)<input id="adImg" placeholder="https://..."></label>
+        <button id="saveAd">احفظ الإعلان</button> <span id="msgAd" class="muted"></span>
+
+        <h4>عبارات الموقع</h4>
+        <p class="muted">عدّل أي عبارة وكبس احفظ. اترك الخانة متل ما هي لحتى ما تتغيّر.</p>
+        <div id="texts"></div>
+        <button id="saveTexts">احفظ العبارات</button> <span id="msgTexts" class="muted"></span>
+      </div>
+
       <div class="card">
         <h3 style="margin-top:0">الأجهزة المحظورة</h3>
         <p class="muted">الجهاز المحظور ما بيقدر يبلّغ ولا يصوّت، وبتنخفى كل بلاغاتو.</p>
@@ -100,11 +129,56 @@
         $("regions").innerHTML = s.top_regions.length ? s.top_regions.map(r => `${esc(r.region)}: <b>${r.users}</b>`).join(" · ") : "ما في داتا بعد";
         await loadReports();
         await loadBanned();
+        await loadSettings();
       } catch (e) {
         $("err").textContent = String(e.message).includes("unauthorized") ? "كلمة السر غلط" : "صار خطأ: " + e.message;
         $("login").hidden = false; $("panel").hidden = true;
       }
     }
+
+    // ---------- إعدادات الموقع ----------
+    const PHRASES = [
+      ["📣 إعلانك هون، تواصل معنا", "شريط الإعلان (لما ما في معلن)"], ["أعلن معنا", "رابط 'أعلن معنا' باللائحة"], ["＋ بلّغ هون", "زر التبليغ"],
+      ["📍 موقعي", "زر موقعي"], ["تابعنا: ", "عنوان روابط التواصل"], ["📰 آخر أخبار الطرقات", "رابط الأخبار"],
+      ["🔔 نبّهني عن قطع الطرقات", "زر الإشعارات"], ["⬇️ ثبّت التطبيق", "زر التثبيت"],
+      ["انتقِ المناطق يلي بدك إشعار عنها، وبيوصلك إشعار أول ما ينقطع طريق فيها، حتى لو التطبيق مسكّر.", "شرح الإشعارات"],
+      ["📤 شارك عالواتساب", "زر المشاركة"], ["🧭 دوّر على طريق بديل", "رابط الطريق البديل"],
+      ["وصل البلاغ، شكراً إلك! 🙏", "رسالة بعد التبليغ"], ["لا يوجد قطع طرقات مبلَّغ عنه 👍", "اللائحة الفاضية"],
+      ["الصفحة قريباً 👍", "رسالة صفحة التواصل غير الجاهزة"], ["إعلان", "وسم 'إعلان'"]
+    ];
+    let settings = {};
+    async function loadSettings() {
+      try {
+        const C = WM_CONFIG;
+        const r = await fetch(C.SUPABASE_URL + "/rest/v1/site_settings?select=key,value", { headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: "Bearer " + C.SUPABASE_ANON_KEY } });
+        const rows = r.ok ? await r.json() : []; settings = {}; rows.forEach(x => settings[x.key] = x.value);
+      } catch (e) {}
+      const so = settings.social || WM_CONFIG.SOCIAL || {}, ad = settings.ad || WM_CONFIG.AD || {};
+      $("sFb").value = so.facebook || ""; $("sIg").value = so.instagram || ""; $("sTg").value = so.telegram || "";
+      $("sWa").value = settings.ads_whatsapp || WM_CONFIG.ADS_WHATSAPP || "";
+      $("adOn").checked = !!ad.active; $("adText").value = ad.text || ""; $("adLink").value = ad.link || ""; $("adImg").value = ad.image || "";
+      const tx = settings.texts || {};
+      $("texts").innerHTML = PHRASES.map(([k, label], i) => `<label class="fld">${esc(label)}<input data-i="${i}" value="${esc(tx[k] || k)}"></label>`).join("");
+    }
+    async function save(key, value, msgId) {
+      const m = $(msgId); m.textContent = "عم يحفظ…";
+      try { await api.admin.setSetting(secret, key, value); settings[key] = value; m.textContent = "انحفظ ✅"; }
+      catch (e) { m.textContent = String(e.message).includes("unauthorized") ? "كلمة السر غلط" : "صار خطأ: " + e.message; }
+    }
+    const url = v => { v = v.trim(); if (v && !/^https?:\/\//i.test(v)) { alert("الرابط لازم يبلّش بـ https://"); throw new Error("bad url"); } return v; };
+    $("saveSocial").onclick = async () => {
+      let so; try { so = { facebook: url($("sFb").value), instagram: url($("sIg").value), telegram: url($("sTg").value) }; } catch (e) { return; }
+      await save("social", so, "msgSocial");
+      const wa = $("sWa").value.replace(/\D/g, ""); if (wa) await save("ads_whatsapp", wa, "msgSocial");
+    };
+    $("saveAd").onclick = async () => {
+      let ad; try { ad = { active: $("adOn").checked, text: $("adText").value.trim(), link: url($("adLink").value), image: url($("adImg").value) }; } catch (e) { return; }
+      await save("ad", ad, "msgAd");
+    };
+    $("saveTexts").onclick = async () => {
+      const tx = {}; $("texts").querySelectorAll("input").forEach(inp => { const k = PHRASES[inp.dataset.i][0], v = inp.value.trim(); if (v && v !== k.trim() && v !== k) tx[k] = v; });
+      await save("texts", tx, "msgTexts");
+    };
     async function loadReports() {
       const rows = await api.admin.reports(secret);
       const src = { user: "👥 الناس", news: "📰 أخبار", admin: "✔️ أدمن" };

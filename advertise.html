@@ -52,6 +52,7 @@
   </footer>
 
   <script src="config.js?v=1"></script>
+  <script src="settings.js?v=1"></script>
   <script src="places.js?v=1"></script>
   <script src="data.js?v=1"></script>
   <script src="i18n.js?v=1"></script>
@@ -65,7 +66,7 @@
       document.title = "Advertise with us – Ween Maktoua?";
       document.querySelector(".brand b").textContent = "Ween Maktoua?";
       document.querySelectorAll("[data-en]").forEach(el => { el.innerHTML = el.dataset.en; });
-    }
+    } else I.apply();
     $("langBtn").textContent = EN ? "ع" : "EN";
     $("langBtn").onclick = () => I.toggle();
     const msg = EN ? "Hi, I'd like to advertise on Ween Maktoua?" : "مرحبا، بدي أعلن على وين مقطوعة؟";

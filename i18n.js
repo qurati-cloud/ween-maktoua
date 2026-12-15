@@ -94,11 +94,23 @@
     if (d === "بالاتجاهين" || d === "باتجاه واحد") return EN[d];
     return d.replace(/^باتجاه\s+/, "towards ").replace(/^towards (.+)$/, (m, x) => "towards " + placeName(x));
   }
-  function t(s) { return lang === "en" && EN[s] !== undefined ? EN[s] : s; }
+  function t(s) {
+    if (lang === "en") return EN[s] !== undefined ? EN[s] : s;
+    const X = window.WM_TEXTS; return X && X[s] ? X[s] : s;
+  }
 
   // ترجمة الصفحة الثابتة: النصوص والـ placeholder / aria-label / title
+  function applyAr(root) {
+    const X = window.WM_TEXTS; if (!X || !Object.keys(X).length) return;
+    const w = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT);
+    const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+    for (const n of nodes) { const k = n.nodeValue.trim(); if (k && X[k]) n.nodeValue = n.nodeValue.replace(k, X[k]); }
+    (root || document).querySelectorAll("[placeholder],[aria-label],[title]").forEach(el => {
+      for (const a of ["placeholder", "aria-label", "title"]) { const v = el.getAttribute(a); if (v && X[v]) el.setAttribute(a, X[v]); }
+    });
+  }
   function apply(root) {
-    if (lang !== "en") return;
+    if (lang !== "en") { applyAr(root); return; }
     document.documentElement.lang = "en"; document.documentElement.dir = "ltr";
     document.title = "Ween Maktoua? – Live road closures map in Lebanon";
     const w = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT);

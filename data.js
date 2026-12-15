@@ -100,7 +100,8 @@
       setHidden: (s, id, hidden) => rpc("admin_set_hidden", { p_secret: s, p_report: id, p_hidden: hidden }),
       add: (s, lat, lng, place) => rpc("admin_add_report", { p_secret: s, p_lat: lat, p_lng: lng, p_place: place }),
       ban: (s, device, ban = true) => rpc("admin_ban", { p_secret: s, p_device: device, p_ban: ban }),
-      banned: s => rpc("admin_banned", { p_secret: s })
+      banned: s => rpc("admin_banned", { p_secret: s }),
+      setSetting: (s, key, value) => rpc("admin_set_setting", { p_secret: s, p_key: key, p_value: value })
     }
   };
 
