@@ -303,6 +303,30 @@
     catch (e) { toast("ween.wamdah.ca"); }
   };
   $("closeIos").onclick = () => ($("iosSheet").hidden = true);
+  // طلب التثبيت: بيطلع مرة وحدة أول ما يفتح الشخص الرابط، وما بيرجع إذا ثبّت (أو بعد ما يأجّل بيرجع بعد ٧ أيام)
+  (function () {
+    const LS = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+    const SET = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+    if (isStandalone) { SET("wm_installed", "1"); return; }
+    if (LS("wm_installed") === "1") return;
+    const later = +LS("wm_install_later") || 0;
+    if (Date.now() - later < 7 * 864e5) return;
+    const box = $("installPrompt"); if (!box) return;
+    let shown = false;
+    const show = () => { if (shown || LS("wm_installed") === "1") return; shown = true; box.hidden = false; };
+    const hide = () => { box.hidden = true; };
+    // إذا كان مثبّت من قبل بالجهاز (أندرويد)، ما منطلع
+    const check = navigator.getInstalledRelatedApps ? navigator.getInstalledRelatedApps().catch(() => []) : Promise.resolve([]);
+    check.then(apps => {
+      if (apps && apps.length) { SET("wm_installed", "1"); return; }
+      window.addEventListener("beforeinstallprompt", () => setTimeout(show, 1500));
+      if (deferredPrompt) setTimeout(show, 1500);
+      if (isIOS) setTimeout(show, 3500);
+    });
+    $("ipYes").onclick = () => { hide(); $("installBtn").click(); };
+    $("ipLater").onclick = () => { hide(); SET("wm_install_later", String(Date.now())); };
+    window.addEventListener("appinstalled", () => { SET("wm_installed", "1"); hide(); });
+  })();
   window.addEventListener("appinstalled", () => { $("installBtn").hidden = true; api.event("install"); toast("تثبّت التطبيق 🎉"); });
   if (isStandalone) { try { if (!localStorage.getItem("wm_installed")) { localStorage.setItem("wm_installed", "1"); api.event("install"); } } catch (e) {} }
 

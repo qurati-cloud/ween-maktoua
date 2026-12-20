@@ -33,7 +33,7 @@
     "مثلاً: خلدة، الدورة، جونيه": "e.g. Khaldeh, Dora, Jounieh",
     "زيد": "Add", "وقّف الإشعارات": "Turn off alerts", "فعّل الإشعارات": "Turn on alerts",
     "ثبّت \"وين مقطوعة؟\" عالآيفون": "Install \"Ween Maktoua?\" on iPhone",
-    "إعلان": "Ad", "📣 إعلانك هون، تواصل معنا": "📣 Advertise here", "📣 إعلانك هون": "📣 Advertise here",
+    "إعلان": "Ad", "ثبّت \"وين مقطوعة؟\"": "Install \"Ween Maktoua?\"", "بتفتحو أسرع وبتوصلك إشعارات القطع": "Opens faster and sends you closure alerts", "ثبّت": "Install", "📣 إعلانك هون، تواصل معنا": "📣 Advertise here", "📣 إعلانك هون": "📣 Advertise here",
     "فيسبوك": "Facebook", "إنستغرام": "Instagram", "تلغرام": "Telegram", "تابعنا: ": "Follow us: ",
     "كل لبنان": "All Lebanon", "بيروت": "Beirut", "جبل لبنان": "Mount Lebanon", "الشمال": "North",
     "عكار": "Akkar", "البقاع": "Bekaa", "بعلبك الهرمل": "Baalbek-Hermel", "الجنوب": "South", "النبطية": "Nabatieh",
