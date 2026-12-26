@@ -64,7 +64,11 @@
     return "منذ " + counted(h, "ساعة", "ساعتين", "ساعات", "ساعة");
   }
   const cleanDir = d => (d && !/السير|لمسافة|الطريق$/.test(d)) ? d : "";
-  const esc = s => String(s || "").replace(/ساحة الشهداء/g, "ساحة البلد").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const wmClean = s => { if (s == null) return s; let x = String(s);
+    x = x.replace(/[^·\n،.؛]*مستباح[^·\n،.؛]*/g, "");
+    x = x.replace(/(?:ال)?[إأا]سرائيليين|(?:ال)?[إأا]سرائيليون/g, "الصهاينة").replace(/(?:ال)?[إأا]سرائيلية/g, "الصهيونية").replace(/(?:ال)?[إأا]سرائيلي/g, "الصهيوني").replace(/(?:ال)?[إأا]سرائيل/g, "الصهاينة");
+    return x.replace(/(\s*·\s*){2,}/g, " · ").replace(/^\s*·\s*|\s*·\s*$/g, "").trim(); };
+  const esc = s => wmClean(String(s || "")).replace(/ساحة الشهداء/g, "ساحة البلد").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   function nearestPlace(lat, lng, maxKm = 6) {
     let best = null, bd = Infinity;
     for (const p of WM_PLACES) {

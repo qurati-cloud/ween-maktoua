@@ -7,6 +7,11 @@ const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const APP = "https://ween.wamdah.ca/";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type" };
 
+const wmClean = (s: any) => { if (s == null) return s; let x = String(s);
+  x = x.replace(/[^·\n،.؛]*مستباح[^·\n،.؛]*/g, "");
+  x = x.replace(/(?:ال)?[إأا]سرائيليين|(?:ال)?[إأا]سرائيليون/g, "الصهاينة").replace(/(?:ال)?[إأا]سرائيلية/g, "الصهيونية").replace(/(?:ال)?[إأا]سرائيلي/g, "الصهيوني").replace(/(?:ال)?[إأا]سرائيل/g, "الصهاينة");
+  return x.replace(/(\s*·\s*){2,}/g, " · ").replace(/^\s*·\s*|\s*·\s*$/g, "").trim(); };
+
 async function sb(path: string, opts: RequestInit = {}) {
   const res = await fetch(URL_ + "/rest/v1/" + path, {
     ...opts,
@@ -128,9 +133,9 @@ Deno.serve(async (req) => {
       const causeTxt: Record<string, string> = { snow: "بسبب الثلوج", protest: "بسبب احتجاج", accident: "بسبب حادث", flood: "بسبب السيول", landslide: "بسبب انهيار", works: "بسبب أشغال", fire: "بسبب حريق" };
       // العنوان قصير، والتفاصيل بالنص: بتظهر لما المستخدم يفتح الإشعار (كبسة طويلة أو سهم التوسيع)
       const lines = [
-        gov + (r.direction ? " · " + r.direction : ""),
+        gov + (r.direction ? " · " + wmClean(r.direction) : ""),
         r.cause && causeTxt[r.cause] ? (CAUSE_ICON[r.cause] || "") + " " + causeTxt[r.cause] : "",
-        r.note && String(r.note).startsWith("📍") ? r.note : "",
+        r.note && String(r.note).startsWith("📍") ? wmClean(r.note) : "",
         r.source === "user" ? "👥 مؤكد من بعض الناس: " + (r.closed_count === 1 ? "بلاغ واحد" : r.closed_count === 2 ? "بلاغان" : String(r.closed_count).replace(/\d/g, (d: string) => "٠١٢٣٤٥٦٧٨٩"[+d]) + (r.closed_count <= 10 ? " بلاغات" : " بلاغًا")) : "📰 من بعض وسائل الأخبار",
         "🧭 اكبس لتشوف الخريطة أو تطلع طريق بديل",
       ].filter(Boolean);

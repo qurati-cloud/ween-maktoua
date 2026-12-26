@@ -1,6 +1,11 @@
 // قلب جامع الأخبار: بيشتغل على Cloudflare Workers (كل دقيقة) وعلى Node (GitHub Actions كاحتياط).
 // ما بينسخ نص الخبر ولا بيحط روابط: بس المكان والحالة. المصدر بينحفظ للأدمن بس.
 const MAX_AGE_H = 3;
+const wmClean = s => { if (s == null) return s; let x = String(s);
+  x = x.replace(/[^·\n،.؛]*مستباح[^·\n،.؛]*/g, "");
+  x = x.replace(/(?:ال)?[إأا]سرائيليين|(?:ال)?[إأا]سرائيليون/g, "الصهاينة").replace(/(?:ال)?[إأا]سرائيلية/g, "الصهيونية").replace(/(?:ال)?[إأا]سرائيلي/g, "الصهيوني").replace(/(?:ال)?[إأا]سرائيل/g, "الصهاينة");
+  return x.replace(/(\s*·\s*){2,}/g, " · ").replace(/^\s*·\s*|\s*·\s*$/g, "").trim(); };
+
 
 const CLOSED = ["قطع", "مقطوع", "مقطوعة", "يقطعون", "قطعوا", "إطارات", "اطارات", "الدواليب", "إقفال", "اقفال", "مقفل", "مقفلة", "تحويل السير",
   "cut off", "blocked", "block", "closed", "closure", "burning tires", "burned tires", "protesters",
@@ -204,7 +209,7 @@ function makeSb(url, key) {
 }
 
 async function save(sb, it, place, kind, direction = null, detail = [], cause = null) {
-  const noteOf = list => list.length ? ("📍 " + list.join(" · ")).slice(0, 160) : null;
+  const noteOf = list => { const l = list.map(wmClean).filter(Boolean); return l.length ? ("📍 " + l.join(" · ")).slice(0, 160) : null; };
   const when = it.date.toISOString();
   // في نقطة لنفس المكان؟ منزيد صوت "الأخبار" عليها بدل نقطة جديدة
   if (kind === "jam") {
@@ -216,7 +221,7 @@ async function save(sb, it, place, kind, direction = null, detail = [], cause = 
     if (seen && seen.length) return null;
     await sb("reports", {
       method: "POST", headers: { Prefer: "return=minimal" },
-      body: JSON.stringify({ lat: place[1], lng: place[2], place: place[0], source: "news", source_ref: ref, created_at: when, direction, kind: "jam" })
+      body: JSON.stringify({ lat: place[1], lng: place[2], place: place[0], source: "news", source_ref: ref, created_at: when, direction: wmClean(direction), kind: "jam" })
     });
     return "jam";
   }
@@ -243,7 +248,7 @@ async function save(sb, it, place, kind, direction = null, detail = [], cause = 
     if (seen && seen.length) return null; // نفس الخبر انحفظ قبل (والنقطة يمكن انشالت أو خلص وقتها)
     await sb("reports", {
       method: "POST", headers: { Prefer: "return=minimal" },
-      body: JSON.stringify({ lat: place[1], lng: place[2], place: place[0], source: "news", source_ref: ref, created_at: when, direction, note: noteOf(detail), cause })
+      body: JSON.stringify({ lat: place[1], lng: place[2], place: place[0], source: "news", source_ref: ref, created_at: when, direction: wmClean(direction), note: noteOf(detail), cause })
     });
     return "added";
   }
