@@ -8,9 +8,9 @@ const APP = "https://ween.wamdah.ca/";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type" };
 
 const wmClean = (s: any) => { if (s == null) return s; let x = String(s);
-  x = x.replace(/[^·\n،.؛]*مستباح[^·\n،.؛]*/g, "");
+  x = x.replace(/[^·\n،.؛]*(?:مستباح|العدلي)[^·\n،.؛]*/g, "");
   x = x.replace(/(?:ال)?[إأا]سرائيليين|(?:ال)?[إأا]سرائيليون/g, "الصهاينة").replace(/(?:ال)?[إأا]سرائيلية/g, "الصهيونية").replace(/(?:ال)?[إأا]سرائيلي/g, "الصهيوني").replace(/(?:ال)?[إأا]سرائيل/g, "الصهاينة");
-  return x.replace(/(\s*·\s*){2,}/g, " · ").replace(/^\s*·\s*|\s*·\s*$/g, "").trim(); };
+  x = x.replace(/(\s*·\s*){2,}/g, " · ").replace(/^[\s·📍]*|\s*·\s*$/g, "").trim(); return x && String(s).trim().startsWith("📍") ? "📍 " + x : x; };
 
 async function sb(path: string, opts: RequestInit = {}) {
   const res = await fetch(URL_ + "/rest/v1/" + path, {
