@@ -285,7 +285,7 @@
   const isStandalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   let deferredPrompt = null;
-  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; if (!isStandalone) $("installBtn").hidden = false; });
+  window.addEventListener("beforeinstallprompt", e => { deferredPrompt = e; if (!isStandalone) $("installBtn").hidden = false; });
   if (isIOS && !isStandalone) $("installBtn").hidden = false;
   $("installBtn").onclick = async () => {
     if (deferredPrompt) {
